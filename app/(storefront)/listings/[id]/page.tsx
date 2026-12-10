@@ -1,60 +1,77 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ArrowLeft, Check } from "lucide-react";
+import Gallery from "@/components/listing/gallery";
+import InspectionCard from "@/components/listing/inspection-card";
+import MobileBookingBar from "@/components/listing/mobile-booking-bar";
+import PropertyCard, { statusLabel } from "@/components/property-cards";
+import SectionLabel from "@/components/ui/section-label";
+import EmptyState from "@/components/ui/empty-state";
+import RevealText from "@/components/motion/reveal-text";
+import FadeUp from "@/components/motion/fade-up";
+import DrawLine from "@/components/motion/draw-line";
 import {
-  MapPin,
-  Calendar,
-  Clock,
-  ArrowLeft,
-  CheckCircle,
-  TrendingUp,
-  Calculator,
-  ShieldCheck,
-} from "lucide-react";
-import { motion } from "framer-motion";
-import ScrollReveal from "@/components/scroll-reveal";
-import { useAuth } from "@/contexts/auth-context";
-import { listPublicProperties, listPropertyImages } from "@/lib/api/properties";
-import { formatCurrency, getFullName } from "@/lib/utils";
+  getPrimaryImages,
+  listPropertyImages,
+  listPublicProperties,
+} from "@/lib/api/properties";
+import { useDarkUnderNav } from "@/components/nav-theme";
+import { cn, formatCurrency } from "@/lib/utils";
 import type { Property, PropertyImage } from "@/lib/api/types";
+
+/** The brokerage's standard — applied to every listing before it's published. */
+const VERIFICATION = [
+  {
+    title: "Registry search",
+    body: "The title is checked against the relevant state land registry.",
+  },
+  {
+    title: "Title document confirmed",
+    body: "Certificate of Occupancy or Governor's Consent examined for authenticity.",
+  },
+  {
+    title: "No competing claims",
+    body: "We confirm no other party holds or disputes an interest in the land.",
+  },
+  {
+    title: "Chain of ownership documented",
+    body: "Every prior transfer is traced and recorded before the listing goes live.",
+  },
+];
+
+/** "Lekki, Lagos" → "Lagos": the city is the last part of a location. */
+const cityOf = (location: string) => location.split(",").pop()!.trim();
+const city = (location: string) => cityOf(location).toLowerCase();
 
 export default function PropertyPage() {
   const params = useParams();
   const id = params?.id as string;
-  const { user } = useAuth();
 
+  const [all, setAll] = useState<Property[]>([]);
   const [property, setProperty] = useState<Property | null>(null);
   const [images, setImages] = useState<PropertyImage[]>([]);
-  const [activeImage, setActiveImage] = useState(0);
+  const [similarImages, setSimilarImages] = useState<Map<string, string | null>>(new Map());
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-
-  const [formData, setFormData] = useState({ name: "", email: "", date: "", time: "" });
-  const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    if (!user) return;
-    setFormData((f) => ({ ...f, name: f.name || getFullName(user), email: f.email || user.email || "" }));
-  }, [user]);
 
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    // GET /properties/{id} and its images both require staff auth on the live
-    // backend — only /properties/public is reachable by an anonymous visitor —
-    // so the detail page resolves the property from that same public list
-    // Listings/Home already use, rather than the authenticated single-property
-    // endpoint (which would 401 for every real storefront visitor).
+    // GET /properties/{id} requires staff auth on the live backend, so the
+    // detail page resolves the property from the same public list Listings
+    // and Home use (which also attaches isFavorited for a signed-in customer).
     Promise.all([listPublicProperties(), listPropertyImages(id).catch(() => [])])
-      .then(([all, imgs]) => {
+      .then(([list, imgs]) => {
         if (cancelled) return;
-        const match = all.find((p) => p.id === id);
+        const match = list.find((p) => p.id === id);
         if (!match) {
           setNotFound(true);
           return;
         }
+        setAll(list);
         setProperty(match);
         setImages(imgs);
       })
@@ -69,263 +86,252 @@ export default function PropertyPage() {
     };
   }, [id]);
 
-  if (loading) {
-    return (
-      <div className="container min-h-[50vh] flex items-center justify-center py-20">
-        <div className="h-8 w-8 rounded-full border-2 border-gold border-t-transparent animate-spin" />
-      </div>
-    );
-  }
+  // Similar: other live estates, same city first.
+  const similar = useMemo(() => {
+    if (!property) return [];
+    return all
+      .filter((p) => p.id !== property.id && p.status !== "SOLD")
+      .sort(
+        (a, b) =>
+          Number(city(b.location) === city(property.location)) -
+          Number(city(a.location) === city(property.location)),
+      )
+      .slice(0, 3);
+  }, [all, property]);
+
+  useEffect(() => {
+    if (!similar.length) return;
+    let cancelled = false;
+    getPrimaryImages(similar.map((p) => p.id)).then((m) => !cancelled && setSimilarImages(m));
+    return () => {
+      cancelled = true;
+    };
+  }, [similar]);
+
+  if (loading) return <DetailSkeleton />;
 
   if (notFound || !property) {
     return (
-      <div className="container min-h-[50vh] flex flex-col items-center justify-center py-20">
-        <h1 className="text-2xl font-bold mb-4">Property Not Found</h1>
-        <Link href="/listings" className="text-primary underline underline-offset-4">
-          Return to Showroom
-        </Link>
+      <div className="container py-24">
+        <EmptyState
+          label="Not found"
+          title="This estate isn't on our register."
+          body="It may have been sold and withdrawn, or the link may be incomplete."
+          action={
+            <Link href="/listings" className="pill pill-forest">
+              Back to the showroom
+            </Link>
+          }
+        />
       </div>
     );
   }
 
-  const heroImage = images[activeImage]?.imageUrl ?? null;
+  const sameCity = similar.some((p) => city(p.location) === city(property.location));
+  const listed = property.createdAt
+    ? new Date(property.createdAt).toLocaleDateString("en-NG", { month: "long", year: "numeric" })
+    : null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-  };
+  const facts = [
+    { label: "Location", value: property.location },
+    { label: "Entry value", value: formatCurrency(property.price), emphasis: true },
+    { label: "Status", value: statusLabel(property.status) },
+    { label: "Title", value: "Verified" },
+    ...(listed ? [{ label: "Listed", value: listed }] : []),
+  ];
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <div className="relative h-[60vh] w-full bg-primary overflow-hidden">
-        {heroImage ? (
-          <img
-            src={heroImage}
-            alt={property.title}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-green">
-            <span className="text-sm font-semibold uppercase tracking-widest text-white/50">
-              El-Moore Real Estate
-            </span>
-          </div>
-        )}
-        <div className="absolute inset-0 bg-black/30" />
-
-        <div className="absolute top-8 left-0 w-full container z-10">
+    <div>
+      {/* ── Dark top: title, price, gallery ── */}
+      <DarkTop>
+        <div className="container pt-8 pb-10 md:pt-12 md:pb-14">
           <Link
             href="/listings"
-            className="inline-flex items-center gap-2 text-white/90 hover:text-white transition-colors glass-dark px-4 py-2 rounded-full text-sm font-medium"
+            className="ui-caps inline-flex items-center gap-2 text-text-2 transition-colors hover:text-ivory"
           >
-            <ArrowLeft className="h-4 w-4" /> Back to Showroom
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> The Showroom
           </Link>
-        </div>
 
-        <div className="absolute bottom-0 left-0 w-full bg-linear-to-t from-black/90 via-black/50 to-transparent pt-32 pb-12">
-          <div className="container text-white">
-            <ScrollReveal>
-              <div className="flex items-center gap-2 mb-2 text-gold text-xs font-bold uppercase tracking-widest">
-                <span>{property.status === "AVAILABLE" ? "Available" : property.status === "RESERVED" ? "Reserved" : "Sold"}</span>
-                <span>•</span>
-                <span>{property.location}</span>
-              </div>
-              <h1 className="font-serif text-4xl md:text-6xl font-medium mb-4 text-white leading-tight">
-                {property.title}
-              </h1>
-              <div className="flex flex-wrap items-center gap-6 text-sm font-medium">
-                <div className="flex items-center gap-2 opacity-90">
-                  <MapPin className="h-4 w-4 text-white/80" />
-                  <span>{property.location}</span>
-                </div>
-                <div className="px-3 py-1 border border-white/30 rounded-full text-xs font-bold glass-dark text-gold">
-                  <ShieldCheck className="inline h-3 w-3 mr-1 -mt-0.5" /> Title Verified
-                </div>
-              </div>
-            </ScrollReveal>
+          <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <p className="ui-caps flex flex-wrap items-center gap-3 text-text-2">
+                <span
+                  className={cn(
+                    "rounded-full px-3 py-1",
+                    property.status === "AVAILABLE" ? "bg-ivory text-forest-950" : "border border-hairline",
+                  )}
+                >
+                  {statusLabel(property.status)}
+                </span>
+                {property.location}
+              </p>
+              <RevealText
+                as="h1"
+                trigger="mount"
+                lines={[property.title]}
+                className="display mt-6 text-[min(clamp(calc(1rem_+_24px),5.5vw,5rem),var(--cap,100vw))]"
+              />
+            </div>
+            <FadeUp trigger="mount" delay={0.3} className="lg:col-span-4 lg:justify-self-end lg:text-right">
+              <p className="ui-caps text-text-3">Entry value</p>
+              <p className="numeral mt-2 text-[min(clamp(calc(1rem_+_16px),3.5vw,3rem),var(--cap,100vw))] text-gold">
+                {formatCurrency(property.price)}
+              </p>
+              <p className="ui-caps mt-3 inline-flex items-center gap-2 text-text-2">
+                <Check className="h-3.5 w-3.5 text-gold" strokeWidth={2} /> Title verified
+              </p>
+            </FadeUp>
           </div>
         </div>
-      </div>
 
-      <div className="container py-12 grid lg:grid-cols-3 gap-12">
-        {/* Main Content */}
-        <div className="lg:col-span-2 space-y-12">
-          {images.length > 1 && (
-            <ScrollReveal>
-              <h2 className="font-serif text-lg font-medium mb-4">Gallery</h2>
-              <div className="grid grid-cols-4 gap-3">
-                {images.map((img, i) => (
-                  <button
-                    key={img.id}
-                    onClick={() => setActiveImage(i)}
-                    className={`aspect-square rounded-md overflow-hidden border-2 transition-colors ${
-                      i === activeImage ? "border-gold" : "border-transparent"
-                    }`}
-                  >
-                    <img src={img.imageUrl} alt="" className="h-full w-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            </ScrollReveal>
-          )}
+        <div className="container pb-16 md:pb-20">
+          <Gallery images={images} title={property.title} />
+        </div>
+      </DarkTop>
 
-          <ScrollReveal>
-            <h2 className="font-serif text-2xl font-medium mb-4 text-foreground">Property Overview</h2>
-            <p className="text-muted-foreground leading-relaxed text-base">
-              {property.title} is located in {property.location}, listed at{" "}
-              {formatCurrency(property.price)}. All titles offered by El-Moore
-              Real Estate are verified and held within our secure document
-              infrastructure prior to sale — reach out to our concierge team
-              for the full title and inspection report.
+      {/* ── Paper body: overview + verification, sticky booking card ── */}
+      <section className="container grid gap-16 py-20 md:py-28 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-7">
+          <SectionLabel className="mb-6">Overview</SectionLabel>
+          <FadeUp>
+            <p className="font-serif text-[min(clamp(calc(1rem_+_8px),2.4vw,2rem),var(--cap,100vw))] leading-[1.25] font-light">
+              {property.title} sits in {property.location}, listed at{" "}
+              <span className="text-emphasis">{formatCurrency(property.price)}</span>.
             </p>
-          </ScrollReveal>
+            <p className="body-editorial mt-6 max-w-[60ch]">
+              All titles offered by El-Moore Real Estate are verified and held
+              within our secure document infrastructure prior to sale. Reach out
+              to our concierge team for the full title and inspection report.
+            </p>
+          </FadeUp>
 
-          <ScrollReveal delay={0.2}>
-            <div className="bg-card rounded-md p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-ambient">
-              <div>
-                <h3 className="font-serif text-xl font-medium mb-2 flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-gold-deep" /> Wealth Projection
-                </h3>
-                <p className="text-muted-foreground text-sm max-w-md">
-                  Calculate the compounded value of this asset over 5-10 years
-                  using our proprietary appreciation model.
-                </p>
+          <dl className="mt-12 grid grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] border-t border-hairline">
+            {facts.map((f) => (
+              <div key={f.label} className="border-b border-hairline py-5 pr-4">
+                <dt className="ui-caps text-caption text-text-3">{f.label}</dt>
+                <dd className={cn("mt-1.5 text-body", f.emphasis && "numeral text-[1.15rem] text-emphasis")}>
+                  {f.value}
+                </dd>
               </div>
-              <Link
-                href={`/calculator?price=${property.price}`}
-                className="bg-gold text-secondary-foreground px-6 py-3 rounded-md text-xs font-bold uppercase tracking-wider hover:bg-gold/90 transition-colors whitespace-nowrap flex items-center gap-2 active:scale-[0.97]"
-              >
-                <Calculator className="h-4 w-4" /> Calculate Potential
-              </Link>
-            </div>
-          </ScrollReveal>
-        </div>
+            ))}
+          </dl>
 
-        {/* Sidebar - Inspection Form */}
-        <div className="space-y-8">
-          <ScrollReveal direction="left" delay={0.2}>
-            <div className="rounded-md p-6 shadow-ambient sticky top-24 bg-card">
-              <div className="mb-6 pb-6 border-b border-border">
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-1">
-                  Listing Value
-                </p>
-                <div className="flex items-baseline gap-1">
-                  <span className="font-serif text-3xl font-semibold text-gold-deep">
-                    {formatCurrency(property.price)}
+          {/* Verification standard — the brokerage's process, stated as such */}
+          <div className="mt-24">
+            <SectionLabel className="mb-6">Our Verification Standard</SectionLabel>
+            <RevealText
+              lines={["Checked before", <em key="l">it&apos;s listed</em>]}
+              className="display text-[min(clamp(calc(1rem_+_16px),3.6vw,3.25rem),var(--cap,100vw))]"
+            />
+            <p className="body-editorial mt-5 max-w-[56ch]">
+              Every estate in the showroom clears the same four checks. Ask for
+              this property&apos;s title report during your inspection.
+            </p>
+            <DrawLine className="mt-10" />
+            <ol>
+              {VERIFICATION.map((v, i) => (
+                <li key={v.title} className="grid grid-cols-[3rem_1fr] gap-x-4 border-b border-hairline py-6">
+                  <span className="label pt-0.5 text-caption text-emphasis">
+                    ({String(i + 1).padStart(2, "0")})
                   </span>
-                </div>
-              </div>
-
-              {!submitted ? (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <h3 className="font-bold flex items-center gap-2 text-sm uppercase tracking-wide">
-                    <Calendar className="h-4 w-4 text-gold" /> Request Inspection
-                  </h3>
-
-                  <div className="space-y-3">
-                    <div>
-                      <label className="text-xs font-medium mb-1.5 block text-muted-foreground">
-                        Full Name
-                      </label>
-                      <input
-                        required
-                        type="text"
-                        className="w-full bg-muted/30 border border-border rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-primary transition-colors"
-                        placeholder="e.g. Julian Draxler"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-medium mb-1.5 block text-muted-foreground">
-                        Email Address
-                      </label>
-                      <input
-                        required
-                        type="email"
-                        className="w-full bg-muted/30 border border-border rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-primary transition-colors"
-                        placeholder="julian@example.com"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-medium mb-1.5 block text-muted-foreground">
-                          Date
-                        </label>
-                        <input
-                          required
-                          type="date"
-                          className="w-full bg-muted/30 border border-border rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-primary transition-colors"
-                          value={formData.date}
-                          onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-medium mb-1.5 block text-muted-foreground">
-                          Time
-                        </label>
-                        <input
-                          required
-                          type="time"
-                          min="09:00"
-                          max="16:00"
-                          className="w-full bg-muted/30 border border-border rounded-md px-3 py-2.5 text-sm focus:outline-none focus:border-primary transition-colors"
-                          value={formData.time}
-                          onChange={(e) => setFormData({ ...formData, time: e.target.value })}
-                        />
-                      </div>
-                    </div>
+                  <div>
+                    <h3 className="text-body font-medium">{v.title}</h3>
+                    <p className="mt-1.5 text-callout leading-relaxed text-text-2">{v.body}</p>
                   </div>
+                </li>
+              ))}
+            </ol>
+          </div>
 
-                  <div className="bg-muted/40 rounded-md p-3 flex items-start gap-3 text-xs text-muted-foreground">
-                    <Clock className="h-4 w-4 shrink-0 text-gold mt-0.5" />
-                    <div>
-                      <span className="font-bold text-foreground block mb-0.5">
-                        Availability
-                      </span>
-                      Inspections are available Mon – Fri between 09:00 AM and
-                      04:00 PM.
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full bg-gold text-secondary-foreground py-3 rounded-md text-xs font-bold uppercase tracking-wider hover:bg-gold/90 transition-colors active:scale-[0.98]"
-                  >
-                    Confirm Appointment
-                  </button>
-                </form>
-              ) : (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="text-center py-8"
-                >
-                  <div className="mx-auto w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
-                    <CheckCircle className="h-6 w-6" />
-                  </div>
-                  <h3 className="font-bold text-lg mb-2 text-foreground">
-                    Request Received
-                  </h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed mb-6">
-                    Our concierge team has received your request and will send
-                    a calendar invite to your email shortly.
-                  </p>
-                  <button
-                    onClick={() => setSubmitted(false)}
-                    className="text-xs font-bold uppercase tracking-wider text-primary hover:text-primary/80"
-                  >
-                    Schedule another
-                  </button>
-                </motion.div>
-              )}
+          {/* Wealth projection */}
+          <div className="mt-20 flex flex-col gap-6 bg-muted p-8 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-serif text-[1.35rem] leading-tight font-light">
+                Project this estate&apos;s <em>value</em>
+              </p>
+              <p className="mt-2 max-w-[44ch] text-callout leading-relaxed text-text-2">
+                Model its compounded appreciation over 5–10 years with our ROI calculator.
+              </p>
             </div>
-          </ScrollReveal>
+            <Link href={`/calculator?price=${property.price}`} className="pill pill-forest shrink-0">
+              Open calculator
+            </Link>
+          </div>
         </div>
+
+        <div className="lg:col-span-5 xl:col-span-4 xl:col-start-9">
+          <div id="inspect" className="motion-reduce:scroll-mt-[calc(var(--nav-h)+1rem)] lg:sticky lg:top-[calc(var(--nav-h)+1.5rem)]">
+            <InspectionCard property={property} />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Similar estates ── */}
+      {similar.length > 0 && (
+        <section className="container pb-28">
+          <DrawLine className="mb-14" />
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            <div>
+              <SectionLabel className="mb-5">
+                {sameCity ? `More in ${cityOf(property.location)}` : "You may also consider"}
+              </SectionLabel>
+              <RevealText
+                lines={["Similar", <em key="e">estates</em>]}
+                className="display text-[min(clamp(calc(1rem_+_16px),3.6vw,3.25rem),var(--cap,100vw))]"
+              />
+            </div>
+            <Link
+              href="/listings"
+              className="ui-caps shrink-0 text-text-2 underline-offset-4 hover:text-foreground hover:underline"
+            >
+              View all
+            </Link>
+          </div>
+          <ul className="grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+            {similar.map((p, i) => (
+              <li key={p.id}>
+                <FadeUp delay={i * 0.08}>
+                  <PropertyCard property={p} imageUrl={similarImages.get(p.id)} />
+                </FadeUp>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <MobileBookingBar property={property} targetId="inspect" />
+    </div>
+  );
+}
+
+function DetailSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading property">
+      <DarkTop>
+        <div className="container pt-8 pb-16 md:pt-12">
+          <div className="h-3 w-28 animate-pulse bg-forest-900" />
+          <div className="mt-12 h-4 w-48 animate-pulse bg-forest-900" />
+          <div className="mt-6 h-14 w-3/4 max-w-2xl animate-pulse bg-forest-900" />
+          <div className="mt-12 aspect-4/5 animate-pulse bg-forest-900 md:aspect-video md:max-h-[78vh]" />
+        </div>
+      </DarkTop>
+      <div className="container grid gap-16 py-20 lg:grid-cols-12 lg:gap-8">
+        <div className="space-y-4 lg:col-span-7">
+          <div className="h-6 w-full animate-pulse bg-muted" />
+          <div className="h-6 w-2/3 animate-pulse bg-muted" />
+        </div>
+        <div className="h-96 animate-pulse bg-muted lg:col-span-5 xl:col-span-4 xl:col-start-9" />
       </div>
     </div>
+  );
+}
+
+/** The dark title + gallery band; the navbar goes dark while it's under it. */
+function DarkTop({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  useDarkUnderNav(ref);
+  return (
+    <section ref={ref} className="theme-dark -mt-(--nav-h) pt-(--nav-h)">
+      {children}
+    </section>
   );
 }

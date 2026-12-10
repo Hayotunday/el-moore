@@ -16,31 +16,24 @@ import { listMyFavorites } from "@/lib/api/customer-portal";
  */
 export function useFavorites() {
   const { user } = useAuth();
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Keyed by user: whatever arrived for someone else (or before sign-out)
+  // simply doesn't count, so nothing needs resetting inside the effect.
+  const [loaded, setLoaded] = useState<{ userId: string; ids: string[] } | null>(null);
 
   useEffect(() => {
-    if (!user) {
-      setFavorites([]);
-      setIsLoading(false);
-      return;
-    }
+    if (!user) return;
     let cancelled = false;
-    setIsLoading(true);
     listMyFavorites()
-      .then((properties) => {
-        if (!cancelled) setFavorites(properties.map((p) => p.id));
-      })
-      .catch(() => {
-        if (!cancelled) setFavorites([]);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+      .then((properties) => !cancelled && setLoaded({ userId: user.id, ids: properties.map((p) => p.id) }))
+      .catch(() => !cancelled && setLoaded({ userId: user.id, ids: [] }));
     return () => {
       cancelled = true;
     };
   }, [user]);
+
+  const current = user && loaded?.userId === user.id ? loaded : null;
+  const favorites = current?.ids ?? [];
+  const isLoading = !!user && !current;
 
   return { favorites, isLoading };
 }
