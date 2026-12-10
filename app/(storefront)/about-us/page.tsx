@@ -34,7 +34,9 @@ export default function AboutUs() {
   return (
     <div className="theme-dark -mt-(--nav-h) bg-background pt-(--nav-h) text-foreground">
       {/* ── Philosophy ── */}
-      <section className="container pt-16 pb-20 md:pt-24 md:pb-28">
+      {/* Fills the first screen below the navbar (svh: mobile toolbars never
+          push the next section into view); the intro sits on the floor. */}
+      <section className="container flex min-h-[calc(100svh-var(--nav-h))] flex-col pt-16 pb-14 md:pt-24 md:pb-20">
         <SectionLabel className="mb-8">Our Philosophy</SectionLabel>
         <RevealText
           as="h1"
@@ -42,7 +44,7 @@ export default function AboutUs() {
           lines={["Building wealth", <span key="c">through <em>curated</em></span>, "real estate"]}
           className="display text-[min(clamp(calc(1rem_+_28px),7vw,6.5rem),var(--cap,100vw))]"
         />
-        <div className="mt-12 grid gap-10 lg:mt-16 lg:grid-cols-12 lg:gap-8">
+        <div className="mt-auto grid gap-10 pt-12 lg:grid-cols-12 lg:gap-8 lg:pt-16">
           <FadeUp trigger="mount" delay={0.35} className="lg:col-span-5 lg:col-start-8">
             <p className="body-editorial text-[1.05rem]">
               El-Moore Real Estate exists at the intersection of trust and
