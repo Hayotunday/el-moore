@@ -3,25 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import {
-  ArrowRight,
-  Lock,
-  Mail,
-  Phone,
-  ShieldCheck,
-  User,
-  UserPlus,
-} from "lucide-react";
-import ScrollReveal from "@/components/scroll-reveal";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import Field from "@/components/ui/field";
+import { AuthShell, AuthStep, FormError, SubmitButton, authLink } from "@/components/auth/auth-shell";
 import {
   registerCustomer,
   verifyCustomerCode,
   resendCustomerVerification,
   checkCustomerEmailExists,
 } from "@/lib/api/customer-auth";
+import { photos } from "@/lib/photos";
 
 type Step = "form" | "verify" | "done";
 
@@ -112,291 +102,127 @@ export default function SignUpPage() {
     }
   };
 
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
   return (
-    <div
-      className="relative min-h-screen w-full overflow-hidden flex items-center justify-center py-16"
-      style={{ background: "var(--gradient-green)" }}
-    >
-      <div className="absolute inset-0 opacity-[0.06] bg-[radial-gradient(circle_at_80%_20%,white,transparent_45%)]" />
+    <AuthShell image={photos.poolVilla} panel={["Own with", <em key="c">certainty</em>]}>
+      {step === "form" && (
+        <AuthStep
+          stepKey="form"
+          label="Create account"
+          title={<>Join <em>El-Moore</em></>}
+          intro="Save favourites, request inspections and track your investments in one place."
+        >
+          <form onSubmit={handleRegister} className="grid grid-cols-2 gap-x-5 gap-y-7">
+            <Field label="First name">
+              {(p) => <input {...p} required autoComplete="given-name" value={form.firstName} onChange={set("firstName")} className="field" />}
+            </Field>
+            <Field label="Last name">
+              {(p) => <input {...p} required autoComplete="family-name" value={form.lastName} onChange={set("lastName")} className="field" />}
+            </Field>
+            <Field label="Middle name" hint="Optional" className="col-span-2">
+              {(p) => <input {...p} autoComplete="additional-name" value={form.middleName} onChange={set("middleName")} className="field" />}
+            </Field>
+            <Field label="Email" className="col-span-2">
+              {(p) => <input {...p} type="email" required autoComplete="email" value={form.email} onChange={set("email")} className="field" />}
+            </Field>
+            <Field label="Phone" className="col-span-2">
+              {(p) => <input {...p} type="tel" required autoComplete="tel" value={form.phone} onChange={set("phone")} placeholder="080…" className="field" />}
+            </Field>
+            <Field label="Password" hint="At least 8 characters">
+              {(p) => <input {...p} type="password" required autoComplete="new-password" value={form.password} onChange={set("password")} className="field" />}
+            </Field>
+            <Field label="Confirm password">
+              {(p) => <input {...p} type="password" required autoComplete="new-password" value={form.confirmPassword} onChange={set("confirmPassword")} className="field" />}
+            </Field>
 
-      <ScrollReveal className="relative z-10 w-full max-w-md px-4">
-        <div className="rounded-3xl ring-1 ring-white/15 p-8">
-          {step === "form" && (
-            <>
-              <div className="mb-6">
-                <div className="flex flex-row items-center justify-start gap-3">
-                  <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-gold text-secondary-foreground">
-                    <UserPlus className="h-5 w-5" />
-                  </div>
-                  <h1 className="font-serif text-2xl font-medium text-white">
-                    Create your account
-                  </h1>
-                </div>
-                <p className="text-sm text-white/70 mt-1">
-                  Join El-Moore to save favorites, request inspections, and
-                  track your investments.
-                </p>
+            {existingAccountEmail && (
+              <div role="status" className="col-span-2 border-l-2 border-gold py-1 pl-3 text-callout leading-relaxed text-text-2">
+                An account already exists for <span className="text-ivory">{existingAccountEmail}</span> — if
+                you&apos;ve purchased a property with us before, it may already be set up for you.{" "}
+                <Link href={`/claim-account?email=${encodeURIComponent(existingAccountEmail)}`} className={authLink}>
+                  Claim your account
+                </Link>
+                .
               </div>
+            )}
 
-              <form onSubmit={handleRegister} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="firstName"
-                      className="flex items-center gap-2 text-white/80"
-                    >
-                      <User className="h-4 w-4" /> First Name
-                    </Label>
-                    <Input
-                      id="firstName"
-                      required
-                      value={form.firstName}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, firstName: e.target.value }))
-                      }
-                      placeholder="Jane"
-                      className="bg-white/95"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="lastName" className="text-white/80">
-                      Last Name
-                    </Label>
-                    <Input
-                      id="lastName"
-                      required
-                      value={form.lastName}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, lastName: e.target.value }))
-                      }
-                      placeholder="Doe"
-                      className="bg-white/95"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="middleName" className="text-white/80">
-                    Middle Name (optional)
-                  </Label>
-                  <Input
-                    id="middleName"
-                    value={form.middleName}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, middleName: e.target.value }))
-                    }
-                    className="bg-white/95"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="email"
-                    className="flex items-center gap-2 text-white/80"
-                  >
-                    <Mail className="h-4 w-4" /> Email
-                  </Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    required
-                    value={form.email}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, email: e.target.value }))
-                    }
-                    placeholder="you@example.com"
-                    className="bg-white/95"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="phone"
-                    className="flex items-center gap-2 text-white/80"
-                  >
-                    <Phone className="h-4 w-4" /> Phone
-                  </Label>
-                  <Input
-                    id="phone"
-                    type="tel"
-                    required
-                    value={form.phone}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, phone: e.target.value }))
-                    }
-                    placeholder="080..."
-                    className="bg-white/95"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="password"
-                    className="flex items-center gap-2 text-white/80"
-                  >
-                    <Lock className="h-4 w-4" /> Password
-                  </Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    required
-                    value={form.password}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, password: e.target.value }))
-                    }
-                    placeholder="At least 8 characters"
-                    className="bg-white/95"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-white/80">
-                    Confirm Password
-                  </Label>
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    required
-                    value={form.confirmPassword}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        confirmPassword: e.target.value,
-                      }))
-                    }
-                    className="bg-white/95"
-                  />
-                </div>
-
-                {existingAccountEmail && (
-                  <div className="rounded-md bg-gold/20 px-3 py-2.5 text-sm text-white">
-                    An account already exists for{" "}
-                    <span className="font-medium">{existingAccountEmail}</span> — if
-                    you&apos;ve purchased a property with us before, this may already be
-                    set up for you.{" "}
-                    <Link
-                      href={`/claim-account?email=${encodeURIComponent(existingAccountEmail)}`}
-                      className="font-semibold underline underline-offset-2"
-                    >
-                      Claim your account
-                    </Link>
-                    .
-                  </div>
-                )}
-
-                {error && (
-                  <p className="text-sm text-white bg-destructive/80 rounded-md px-3 py-2">
-                    {error}
-                  </p>
-                )}
-
-                <Button
-                  type="submit"
-                  className="w-full rounded-full bg-gold"
-                  size="lg"
-                  disabled={submitting}
-                >
-                  {submitting ? "Creating account..." : "Create Account"}
-                </Button>
-
-                <p className="text-center text-sm text-white/70">
-                  Already have an account?{" "}
-                  <Link
-                    href="/signin"
-                    className="text-white underline underline-offset-2"
-                  >
-                    Sign in
-                  </Link>
-                </p>
-              </form>
-            </>
-          )}
-
-          {step === "verify" && (
-            <>
-              <div className="mb-6">
-                <div className="flex flex-row items-center gap-3">
-                  <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-gold text-secondary-foreground">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <h1 className="font-serif text-2xl font-medium text-white">
-                    Verify your email
-                  </h1>
-                </div>
-                <p className="text-sm text-white/70 mt-1">
-                  We sent a 6-digit code to{" "}
-                  <span className="font-medium text-white">{form.email}</span>.
-                </p>
+            {error && (
+              <div className="col-span-2">
+                <FormError>{error}</FormError>
               </div>
+            )}
 
-              <form onSubmit={handleVerify} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="code" className="text-white/80">
-                    Verification Code
-                  </Label>
-                  <Input
-                    id="code"
-                    required
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="123456"
-                    className="bg-white/95 text-center text-lg tracking-[0.5em]"
-                  />
-                </div>
+            <SubmitButton busy={submitting} className="col-span-2">
+              {submitting ? "Creating account…" : "Create account"}
+            </SubmitButton>
 
-                {error && (
-                  <p className="text-sm text-white bg-destructive/80 rounded-md px-3 py-2">
-                    {error}
-                  </p>
-                )}
-
-                <Button
-                  type="submit"
-                  className="w-full rounded-full bg-gold"
-                  size="lg"
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    "Verifying..."
-                  ) : (
-                    <>
-                      Verify Email <ArrowRight className="h-4 w-4" />
-                    </>
-                  )}
-                </Button>
-
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={resending}
-                  className="w-full text-center text-sm text-white/70 hover:text-white transition-colors underline underline-offset-2"
-                >
-                  {resending ? "Resending..." : "Resend code"}
-                </button>
-              </form>
-            </>
-          )}
-
-          {step === "done" && (
-            <div className="text-center py-4">
-              <div className="flex flex-row items-center gap-3">
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-                  <ShieldCheck className="h-6 w-6 text-green-600" />
-                </div>
-                <h1 className="font-serif text-2xl font-medium text-white mb-2">
-                  Email verified
-                </h1>
-              </div>
-              <p className="text-sm text-white/70 mb-6">
-                Your account is ready. Sign in with your email and password to
-                continue.
-              </p>
-              <Link href="/signin">
-                <Button className="w-full rounded-full" size="lg">
-                  Go to Sign In
-                </Button>
+            <p className="col-span-2 text-center text-callout text-text-2">
+              Already a member?{" "}
+              <Link href="/signin" className={authLink}>
+                Sign in
               </Link>
-            </div>
-          )}
-        </div>
-      </ScrollReveal>
-    </div>
+            </p>
+          </form>
+        </AuthStep>
+      )}
+
+      {step === "verify" && (
+        <AuthStep
+          stepKey="verify"
+          label="Verify email"
+          title={<>Check your <em>inbox</em></>}
+          intro={
+            <>
+              We sent a 6-digit code to <span className="text-ivory">{form.email}</span>.
+            </>
+          }
+        >
+          <form onSubmit={handleVerify} className="flex flex-col gap-7">
+            <Field label="Verification code">
+              {(p) => (
+                <input
+                  {...p}
+                  required
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  className="field numeral text-center text-[min(calc(1rem_+_9.6px),7vw)] tracking-[0.5em]"
+                />
+              )}
+            </Field>
+
+            {error && <FormError>{error}</FormError>}
+
+            <SubmitButton busy={submitting}>{submitting ? "Verifying…" : "Verify email"}</SubmitButton>
+
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resending}
+              className="ui-caps inline-flex min-h-11 items-center justify-center text-text-2 transition-colors hover:text-ivory disabled:opacity-60"
+            >
+              {resending ? "Resending…" : "Resend code"}
+            </button>
+          </form>
+        </AuthStep>
+      )}
+
+      {step === "done" && (
+        <AuthStep
+          stepKey="done"
+          label="Verified"
+          title={<>You&apos;re <em>in</em></>}
+          intro="Your account is ready. Sign in with your email and password to continue."
+        >
+          <Link href="/signin" className="pill pill-gold w-full">
+            Go to sign in
+          </Link>
+        </AuthStep>
+      )}
+    </AuthShell>
   );
 }

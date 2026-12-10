@@ -2,114 +2,122 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart } from "lucide-react";
-import ScrollReveal from "@/components/scroll-reveal";
 import PropertyCard from "@/components/property-cards";
-import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/ui/page-header";
+import EmptyState from "@/components/ui/empty-state";
+import FadeUp from "@/components/motion/fade-up";
 import { useAuth } from "@/contexts/auth-context";
 import { useAuthDrawer } from "@/contexts/auth-drawer-context";
 import { listMyFavorites } from "@/lib/api/customer-portal";
 import { getPrimaryImages } from "@/lib/api/properties";
 import type { Property } from "@/lib/api/types";
 
+type Loaded = { key: string; list: Property[]; failed: boolean };
+
 export default function SavedProperties() {
   const { user } = useAuth();
   const { open: openAuthDrawer } = useAuthDrawer();
-  const [properties, setProperties] = useState<Property[]>([]);
+  // Keyed by user + attempt, so "loading" is simply "nothing has arrived for
+  // this user and this attempt yet" — no state to reset inside the effect.
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [images, setImages] = useState<Map<string, string | null>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
+    if (!user) return;
+    const key = `${user.id}:${attempt}`;
     let cancelled = false;
-    setLoading(true);
     listMyFavorites()
       .then(async (list) => {
         if (cancelled) return;
-        setProperties(list);
-        setLoading(false);
+        setLoaded({ key, list, failed: false });
         const imgs = await getPrimaryImages(list.map((p) => p.id));
         if (!cancelled) setImages(imgs);
       })
-      .catch(() => {
-        if (!cancelled) setLoading(false);
-      });
+      .catch(() => !cancelled && setLoaded({ key, list: [], failed: true }));
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, attempt]);
 
-  if (!user) {
-    return (
-      <div className="container py-24 flex justify-center">
-        <ScrollReveal>
-          <div className="rounded-md bg-card p-12 text-center shadow-ambient max-w-md">
-            <Heart className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-            <h1 className="text-xl font-bold mb-2">
-              Sign in to see your saved properties
-            </h1>
-            <p className="text-sm text-muted-foreground mb-6">
-              Create an account or sign in to save properties and pick up where
-              you left off on any device.
-            </p>
-            <Button onClick={() => openAuthDrawer("signin")}>Sign In</Button>
-          </div>
-        </ScrollReveal>
-      </div>
-    );
-  }
+  const current = user && loaded?.key === `${user.id}:${attempt}` ? loaded : null;
+  const loading = !!user && !current;
+  const properties = current?.list ?? [];
 
   return (
-    <div className="container py-12">
-      <ScrollReveal>
-        <p className="eyebrow mb-3">Your Watchlist</p>
-        <h1 className="font-serif text-3xl md:text-4xl font-medium mb-2">
-          Saved Properties
-        </h1>
-        <p className="text-muted-foreground max-w-xl mb-10">
-          Properties you&apos;ve saved while browsing the showroom, synced to
-          your account.
-        </p>
-      </ScrollReveal>
+    <div className="pb-28">
+      <div className="container pt-14 pb-12 md:pt-20 md:pb-16">
+        <PageHeader
+          label="Your Watchlist"
+          title={["Saved", <em key="e">estates</em>]}
+          intro="Properties you've saved while browsing the showroom, synced to your account on every device."
+          aside={
+            user && !loading && properties.length > 0 ? (
+              <p className="flex items-baseline gap-3">
+                <span className="numeral text-[min(clamp(calc(1rem_+_40px),6vw,5.5rem),var(--cap,100vw))]">{properties.length}</span>
+                <span className="label text-text-3">saved</span>
+              </p>
+            ) : undefined
+          }
+        />
+      </div>
 
-      {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="aspect-4/3 rounded-md bg-muted animate-pulse"
-            />
-          ))}
-        </div>
-      ) : properties.length > 0 ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {properties.map((p, i) => (
-            <ScrollReveal key={p.id} delay={i * 0.08}>
-              <PropertyCard property={p} imageUrl={images.get(p.id)} />
-            </ScrollReveal>
-          ))}
-        </div>
-      ) : (
-        <ScrollReveal>
-          <div className="rounded-md bg-card p-12 text-center shadow-ambient">
-            <Heart className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-            <p className="font-medium mb-1">No saved properties yet</p>
-            <p className="text-sm text-muted-foreground mb-4">
-              Browse the showroom and tap the heart icon to save properties
-              here.
-            </p>
-            <Link
-              href="/listings"
-              className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors active:scale-[0.97]"
-            >
-              Browse Showroom
-            </Link>
-          </div>
-        </ScrollReveal>
-      )}
+      <div className="container">
+        {!user ? (
+          <EmptyState
+            label="Members"
+            title="Sign in to see your saved estates."
+            body="Save properties as you browse and pick up where you left off, on any device."
+            action={
+              <button onClick={() => openAuthDrawer("signin")} className="pill pill-forest">
+                <span>Sign in</span>
+              </button>
+            }
+          />
+        ) : loading ? (
+          <ul className="grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading saved estates">
+            {[0, 1, 2].map((i) => (
+              <li key={i}>
+                <div className="aspect-4/5 animate-pulse bg-muted" />
+                <div className="mt-4 h-3 w-1/3 animate-pulse bg-muted" />
+                <div className="mt-3 h-5 w-3/4 animate-pulse bg-muted" />
+              </li>
+            ))}
+          </ul>
+        ) : current?.failed ? (
+          <EmptyState
+            label="Connection"
+            title="We couldn't load your saved estates."
+            body="This is usually a brief problem on our side. Please try again in a moment."
+            action={
+              <button onClick={() => setAttempt((a) => a + 1)} className="pill pill-forest">
+                <span>Try again</span>
+              </button>
+            }
+          />
+        ) : properties.length === 0 ? (
+          <EmptyState
+            label="Nothing saved yet"
+            title="Your watchlist is empty."
+            body="Browse the showroom and tap the heart on any property to keep it here."
+            action={
+              <Link href="/listings" className="pill pill-forest">
+                Browse the showroom
+              </Link>
+            }
+          />
+        ) : (
+          <ul className="grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+            {properties.map((p, i) => (
+              <li key={p.id}>
+                <FadeUp trigger="mount" delay={Math.min(i, 5) * 0.07}>
+                  <PropertyCard property={p} imageUrl={images.get(p.id)} priority={i < 3} />
+                </FadeUp>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

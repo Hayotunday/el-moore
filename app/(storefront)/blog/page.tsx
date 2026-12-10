@@ -1,246 +1,242 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen, Scale, Shield } from "lucide-react";
-import { toast } from "sonner";
-import ScrollReveal from "@/components/scroll-reveal";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import SectionLabel from "@/components/ui/section-label";
+import EmptyState from "@/components/ui/empty-state";
+import RevealText from "@/components/motion/reveal-text";
+import RevealImage from "@/components/motion/reveal-image";
+import FadeUp from "@/components/motion/fade-up";
+import DrawLine from "@/components/motion/draw-line";
+import Newsletter from "@/components/home/newsletter";
+import { excerpt, readingTime } from "@/components/blog/excerpt";
 import { listPublishedPosts } from "@/lib/api/blog";
-import { subscribe } from "@/lib/api/newsletter";
 import { formatDate } from "@/lib/utils";
 import type { BlogPost } from "@/lib/api/types";
+import Photo from "@/components/ui/photo";
+
+const MASTERCLASS = [
+  {
+    tag: "Getting started",
+    title: "Understanding the Certificate of Occupancy",
+    body: "The vital document every Nigerian land investor must master before committing capital.",
+  },
+  {
+    tag: "Title",
+    title: "Governor's Consent, explained",
+    body: "Why title perfection matters before you sign.",
+  },
+  {
+    tag: "Process",
+    title: "Due diligence before you buy",
+    body: "The verification steps El-Moore runs on every listing.",
+  },
+];
 
 export default function Blog() {
-  const [email, setEmail] = useState("");
-  const [subscribing, setSubscribing] = useState(false);
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     listPublishedPosts()
-      .then(setPosts)
-      .finally(() => setLoading(false));
-  }, []);
+      .then((p) => !cancelled && (setPosts(p), setFailed(false)))
+      .catch(() => !cancelled && setFailed(true))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
 
   const [featured, ...rest] = posts;
 
-  const handleSubscribe = async () => {
-    if (!email.trim()) return;
-    setSubscribing(true);
-    try {
-      await subscribe(email.trim());
-      toast.success("You're subscribed to The Curator's Digest.");
-      setEmail("");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not subscribe.");
-    } finally {
-      setSubscribing(false);
-    }
-  };
-
   return (
-    <div>
-      <section className="container pt-12 pb-6">
-        <ScrollReveal>
-          <p className="eyebrow mb-3">The El-Moore Academy</p>
-          <h1 className="font-serif text-3xl md:text-4xl font-medium max-w-xl">
-            Insights for the discerning investor.
-          </h1>
-        </ScrollReveal>
-      </section>
-
-      {loading ? (
-        <section className="container py-12">
-          <div className="aspect-video rounded-md bg-muted animate-pulse" />
-        </section>
-      ) : featured ? (
-        <section className="container py-6">
-          <ScrollReveal>
-            <div className="grid md:grid-cols-2 gap-8 items-center bg-card text-card-foreground rounded-md overflow-hidden shadow-ambient">
-              <div className="relative aspect-4/3 bg-muted">
-                <span className="absolute top-4 left-4 z-10 bg-gold text-secondary-foreground px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded">
-                  Featured Insight
-                </span>
-                {featured.coverImageUrl ? (
-                  <img
-                    src={featured.coverImageUrl}
-                    alt={featured.title}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center">
-                    <BookOpen className="h-10 w-10 text-muted-foreground/40" />
-                  </div>
-                )}
-              </div>
-              <div className="p-8 space-y-4">
-                <h2 className="font-serif text-3xl font-medium leading-tight">
-                  {featured.title}
-                </h2>
-                <p className="text-muted-foreground text-sm line-clamp-4">
-                  {featured.content}
-                </p>
-                {featured.publishedAt && (
-                  <p className="text-xs text-muted-foreground">
-                    {formatDate(featured.publishedAt)}
-                  </p>
-                )}
-              </div>
-            </div>
-          </ScrollReveal>
-        </section>
-      ) : (
-        <section className="container py-12">
-          <div className="rounded-md border border-dashed border-border p-16 text-center text-muted-foreground">
-            More insights are coming soon from the El-Moore editorial desk.
-          </div>
-        </section>
-      )}
-
-      {rest.length > 0 && (
-        <section className="container py-12">
-          <ScrollReveal>
-            <div className="mb-8">
-              <h2 className="font-serif text-2xl font-medium">
-                More From the Newsroom
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Fresh from the El-Moore editorial desk.
-              </p>
-            </div>
-          </ScrollReveal>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {rest.map((post, i) => (
-              <ScrollReveal key={post.id} delay={i * 0.08}>
-                <div className="group cursor-pointer rounded-md bg-card overflow-hidden h-full shadow-ambient transition-shadow hover:shadow-ambient-lg">
-                  <div className="aspect-3/2 overflow-hidden bg-muted">
-                    {post.coverImageUrl ? (
-                      <img
-                        src={post.coverImageUrl}
-                        alt={post.title}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <BookOpen className="h-8 w-8 text-muted-foreground/40" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-6">
-                    <h3 className="font-serif font-medium text-lg text-foreground group-hover:text-muted-foreground transition-colors">
-                      {post.title}
-                    </h3>
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-3">
-                      {post.content}
-                    </p>
-                    {post.publishedAt && (
-                      <p className="text-xs text-muted-foreground mt-4">
-                        {formatDate(post.publishedAt)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Legal Masterclass */}
-      <section className="bg-gradient-green w-full">
-        <div className="container py-16">
-          <ScrollReveal>
-            <h2 className="font-serif text-2xl font-medium italic mb-1 text-white">
-              Legal Masterclass
-            </h2>
-            <p className="text-sm text-white/70 mb-8">
-              Asset protection and regulatory frameworks every investor should
-              know.
+    <div className="theme-dark -mt-(--nav-h) bg-background pt-(--nav-h) text-foreground">
+      <section className="container pt-16 pb-16 md:pt-24 md:pb-24">
+        <SectionLabel className="mb-8">The El-Moore Academy</SectionLabel>
+        <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-8">
+          <RevealText
+            as="h1"
+            trigger="mount"
+            lines={["Insights for the", <em key="d">discerning</em>, "investor"]}
+            className="display text-[min(clamp(calc(1rem_+_28px),7vw,6.5rem),var(--cap,100vw))] lg:col-span-8"
+          />
+          <FadeUp trigger="mount" delay={0.35} className="lg:col-span-4">
+            <p className="body-editorial">
+              Analysis on land, title and long-term value from the El-Moore
+              editorial desk.
             </p>
-          </ScrollReveal>
-          <div className="grid md:grid-cols-2 gap-6">
-            <ScrollReveal>
-              <div className="flex gap-6 border border-white/10 text-white rounded-md p-6">
-                <div className="w-24 h-32 rounded bg-white/10 shrink-0 flex items-center justify-center">
-                  <BookOpen className="h-8 w-8 text-white/50" />
-                </div>
-                <div className="space-y-2">
-                  <span className="text-[10px] uppercase tracking-widest text-gold font-bold">
-                    Getting Started
-                  </span>
-                  <h3 className="font-bold text-white">
-                    Understanding &quot;Certificate of Occupancy&quot;
-                  </h3>
-                  <p className="text-sm text-white/70">
-                    The vital document every Nigerian land investor must master
-                    before committing capital.
-                  </p>
-                </div>
-              </div>
-            </ScrollReveal>
-            <div className="space-y-4">
-              <ScrollReveal delay={0.1}>
-                <div className="border border-white/10 text-white rounded-md p-5 flex items-start gap-3">
-                  <Scale className="h-5 w-5 text-gold mt-0.5 shrink-0" />
-                  <div>
-                    <h4 className="font-semibold text-sm text-white">
-                      Governor&apos;s Consent, Explained
-                    </h4>
-                    <p className="text-xs text-white/70 mt-1">
-                      Why title perfection matters before you sign.
-                    </p>
-                  </div>
-                </div>
-              </ScrollReveal>
-              <ScrollReveal delay={0.2}>
-                <div className="border border-white/10 text-white rounded-md p-5 flex items-start gap-3">
-                  <Shield className="h-5 w-5 text-gold mt-0.5 shrink-0" />
-                  <div>
-                    <h4 className="font-semibold text-sm text-white">
-                      Due Diligence Before You Buy
-                    </h4>
-                    <p className="text-xs text-white/70 mt-1">
-                      The verification steps El-Moore runs on every listing.
-                    </p>
-                  </div>
-                </div>
-              </ScrollReveal>
-            </div>
-          </div>
+          </FadeUp>
         </div>
       </section>
 
-      {/* Newsletter */}
-      <section className="container py-20">
-        <ScrollReveal>
-          <div className="bg-gradient-green rounded-md p-10 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div>
-              <h2 className="font-serif text-2xl font-medium italic mb-1 text-white">
-                The Curator&apos;s Digest
-              </h2>
-              <p className="text-sm text-white/70">
-                Receive our latest architectural and financial analysis directly
-                in your inbox.
-              </p>
-            </div>
-            <div className="flex gap-2 w-full md:w-auto">
-              <input
-                type="email"
-                placeholder="professional@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="border border-white/20 rounded-md px-4 py-2.5 text-sm bg-white/10 text-white placeholder:text-white/50 flex-1 md:w-64 focus:outline-none focus:ring-1 focus:ring-gold"
-              />
-              <button
-                onClick={handleSubscribe}
-                disabled={subscribing}
-                className="bg-gold text-secondary-foreground px-5 py-2.5 rounded-md text-sm font-semibold hover:opacity-90 transition-opacity active:scale-[0.97] whitespace-nowrap disabled:opacity-60"
-              >
-                {subscribing ? "Subscribing…" : "Subscribe Now"}
-              </button>
+      {loading ? (
+        <section className="container pb-28" aria-busy="true" aria-label="Loading articles">
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
+            <div className="aspect-4/3 animate-pulse bg-forest-900 lg:col-span-7" />
+            <div className="space-y-4 lg:col-span-5">
+              <div className="h-4 w-32 animate-pulse bg-forest-900" />
+              <div className="h-12 w-full animate-pulse bg-forest-900" />
+              <div className="h-24 w-5/6 animate-pulse bg-forest-900" />
             </div>
           </div>
-        </ScrollReveal>
+        </section>
+      ) : failed ? (
+        <section className="container pb-28">
+          <EmptyState
+            label="Connection"
+            title="We couldn't load the articles."
+            body="This is usually a brief problem on our side. Please try again in a moment."
+            action={
+              <button
+                onClick={() => {
+                  setLoading(true);
+                  setAttempt((a) => a + 1);
+                }}
+                className="pill pill-ivory"
+              >
+                <span>Try again</span>
+              </button>
+            }
+          />
+        </section>
+      ) : !featured ? (
+        <section className="container pb-28">
+          <EmptyState
+            label="Coming soon"
+            title="The first articles are being written."
+            body="Subscribe to the Curator's Digest below and we'll send them to you as they're published."
+          />
+        </section>
+      ) : (
+        <>
+          {/* Featured */}
+          <section className="container pb-28 md:pb-36">
+            <Link
+              href={`/blog/${featured.slug}`}
+              className="group grid items-end gap-10 outline-none focus-visible:ring-2 focus-visible:ring-ring lg:grid-cols-12 lg:gap-8"
+            >
+              <div className="relative lg:col-span-7">
+                {featured.coverImageUrl ? (
+                  <RevealImage
+                    src={featured.coverImageUrl}
+                    alt={featured.title}
+                    trigger="mount"
+                    delay={0.2}
+                    priority
+                    className="aspect-4/3 w-full"
+                    imgClassName="photo-grade"
+                  />
+                ) : (
+                  <div className="flex aspect-4/3 items-center justify-center bg-forest-900">
+                    <span className="label text-text-3">(El-Moore Academy)</span>
+                  </div>
+                )}
+              </div>
+              <FadeUp trigger="mount" delay={0.45} className="lg:col-span-5">
+                <p className="ui-caps flex gap-3 text-text-3">
+                  <span className="text-gold">Featured</span>
+                  {featured.publishedAt && <span>{formatDate(featured.publishedAt)}</span>}
+                  <span>{readingTime(featured.content)} min read</span>
+                </p>
+                <h2 className="headline mt-5 text-[min(clamp(calc(1rem_+_14.4px),3vw,2.75rem),var(--cap,100vw))] font-light normal-case underline-offset-[0.15em] decoration-1 group-hover:underline">
+                  {featured.title}
+                </h2>
+                <p className="body-editorial mt-5">{excerpt(featured.content, 260)}</p>
+                <span className="ui-caps mt-8 inline-flex items-center gap-2 text-ivory">
+                  Read the article
+                  <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.5} />
+                </span>
+              </FadeUp>
+            </Link>
+          </section>
+
+          {rest.length > 0 && (
+            <section className="container pb-28 md:pb-36">
+              <DrawLine className="mb-12" />
+              <div className="mb-12 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+                <div>
+                  <SectionLabel className="mb-5">The Newsroom</SectionLabel>
+                  <RevealText
+                    lines={["More", <em key="m">insights</em>]}
+                    className="display text-[min(clamp(calc(1rem_+_16px),3.6vw,3.25rem),var(--cap,100vw))]"
+                  />
+                </div>
+              </div>
+              <ul className="grid gap-x-6 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+                {rest.map((post, i) => (
+                  <li key={post.id}>
+                    <FadeUp delay={(i % 3) * 0.08}>
+                      <Link href={`/blog/${post.slug}`} className="group block outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <div className="relative aspect-3/2 overflow-hidden bg-forest-900">
+                          {post.coverImageUrl ? (
+                            <Photo
+                              src={post.coverImageUrl}
+                              alt=""
+                              fill
+                              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                              className="photo-grade object-cover transition-transform duration-900 ease-(--ease-editorial) group-hover:scale-[1.04]"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center">
+                              <span className="label text-text-3">(Academy)</span>
+                            </div>
+                          )}
+                        </div>
+                        <p className="ui-caps mt-5 text-caption text-text-3">
+                          {post.publishedAt ? formatDate(post.publishedAt) : "Academy"} — {readingTime(post.content)} min
+                        </p>
+                        <h3 className="mt-2 font-serif text-[1.35rem] leading-[1.2] font-light underline-offset-4 decoration-1 group-hover:underline">
+                          {post.title}
+                        </h3>
+                        <p className="mt-3 text-callout leading-relaxed text-text-2">{excerpt(post.content, 140)}</p>
+                      </Link>
+                    </FadeUp>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+
+      {/* Legal masterclass */}
+      <section className="bg-forest-900">
+        <div className="container grid gap-12 py-28 md:py-36 lg:grid-cols-12 lg:gap-8">
+          <div className="lg:col-span-5">
+            <SectionLabel className="mb-8">Legal Masterclass</SectionLabel>
+            <RevealText
+              lines={["Know the", <em key="p">paperwork</em>]}
+              className="display text-[min(clamp(calc(1rem_+_22.4px),4.8vw,4.25rem),var(--cap,100vw))]"
+            />
+            <FadeUp className="mt-6">
+              <p className="body-editorial max-w-[40ch]">
+                Asset protection and regulatory frameworks every investor
+                should know before committing capital.
+              </p>
+            </FadeUp>
+          </div>
+          <ol className="lg:col-span-6 lg:col-start-7">
+            {MASTERCLASS.map((m, i) => (
+              <li key={m.title} className="grid grid-cols-[3.5rem_1fr] border-t border-hairline py-8 last:border-b">
+                <span className="label pt-1 text-gold">({String(i + 1).padStart(2, "0")})</span>
+                <FadeUp delay={i * 0.08}>
+                  <p className="ui-caps text-caption text-text-3">{m.tag}</p>
+                  <h3 className="mt-2 font-serif text-[min(clamp(calc(1rem_+_4.8px),2vw,1.6rem),var(--cap,100vw))] leading-tight font-light">{m.title}</h3>
+                  <p className="mt-2 text-callout leading-relaxed text-text-2">{m.body}</p>
+                </FadeUp>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
+
+      <div className="pt-16">
+        <Newsletter />
+      </div>
     </div>
   );
 }
