@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowRight, Lock, Mail, Phone, ShieldCheck, User } from "lucide-react";
+import { motion } from "framer-motion";
 import {
   Drawer,
   DrawerContent,
@@ -11,9 +12,8 @@ import {
   DrawerDescription,
   DrawerBody,
 } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import Field from "@/components/ui/field";
+import { FormError } from "@/components/auth/auth-shell";
 import { useAuth } from "@/contexts/auth-context";
 import { useAuthDrawer } from "@/contexts/auth-drawer-context";
 import {
@@ -22,10 +22,8 @@ import {
   resendCustomerVerification,
   checkCustomerEmailExists,
 } from "@/lib/api/customer-auth";
+import { cn } from "@/lib/utils";
 
-type Step = "form" | "verify";
-
-const EMPTY_SIGNIN = { email: "", password: "" };
 const EMPTY_SIGNUP = {
   firstName: "",
   middleName: "",
@@ -38,10 +36,53 @@ const EMPTY_SIGNUP = {
 
 export default function AuthDrawer() {
   const { isOpen, view, setView, close } = useAuthDrawer();
-  const { login } = useAuth();
+  // Carried across the switch from "verify" to "sign in", so a newly verified
+  // customer finds their email already filled in.
+  const [prefillEmail, setPrefillEmail] = useState("");
 
-  const [step, setStep] = useState<Step>("form");
-  const [signin, setSignin] = useState(EMPTY_SIGNIN);
+  return (
+    <Drawer
+      open={isOpen}
+      onOpenChange={(open) => (open ? undefined : close())}
+      direction="bottom"
+    >
+      <DrawerContent>
+        {/* Keyed by view: switching tabs (or reopening, which remounts the
+            content) starts from a clean form without resetting in an effect. */}
+        <div className="mx-auto w-full max-w-xl">
+          <DrawerForms
+            key={view}
+            view={view}
+            setView={setView}
+            close={close}
+            prefillEmail={prefillEmail}
+            onVerified={(email) => {
+              setPrefillEmail(email);
+              setView("signin");
+            }}
+          />
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+function DrawerForms({
+  view,
+  setView,
+  close,
+  prefillEmail,
+  onVerified,
+}: {
+  view: "signin" | "signup";
+  setView: (v: "signin" | "signup") => void;
+  close: () => void;
+  prefillEmail: string;
+  onVerified: (email: string) => void;
+}) {
+  const { login } = useAuth();
+  const [step, setStep] = useState<"form" | "verify">("form");
+  const [signin, setSignin] = useState({ email: prefillEmail, password: "" });
   const [signup, setSignup] = useState(EMPTY_SIGNUP);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -50,17 +91,9 @@ export default function AuthDrawer() {
   /** Set when signup finds the email already belongs to a staff-created
    *  Customer record — shown as a "claim your account" nudge instead of
    *  letting registerCustomer() fail on a duplicate-email error. */
-  const [existingAccountEmail, setExistingAccountEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setStep("form");
-    setSignin(EMPTY_SIGNIN);
-    setSignup(EMPTY_SIGNUP);
-    setCode("");
-    setError(null);
-    setExistingAccountEmail(null);
-  }, [isOpen, view]);
+  const [existingAccountEmail, setExistingAccountEmail] = useState<
+    string | null
+  >(null);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +114,6 @@ export default function AuthDrawer() {
     e.preventDefault();
     setError(null);
     setExistingAccountEmail(null);
-
     if (signup.password.length < 8) {
       setError("Password must be at least 8 characters.");
       return;
@@ -90,7 +122,6 @@ export default function AuthDrawer() {
       setError("Passwords do not match.");
       return;
     }
-
     setSubmitting(true);
     try {
       const exists = await checkCustomerEmailExists(signup.email);
@@ -123,9 +154,7 @@ export default function AuthDrawer() {
     try {
       await verifyCustomerCode({ email: signup.email, code });
       toast.success("Email verified — you can now sign in.");
-      setSignin({ email: signup.email, password: "" });
-      setStep("form");
-      setView("signin");
+      onVerified(signup.email);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid or expired code.");
     } finally {
@@ -147,329 +176,288 @@ export default function AuthDrawer() {
     }
   };
 
-  return (
-    <Drawer
-      open={isOpen}
-      onOpenChange={(open) => (open ? undefined : close())}
-      direction="bottom"
-    >
-      <DrawerContent>
-        {step === "form" ? (
-          <>
-            <DrawerHeader>
-              <div className="flex gap-1 rounded-md bg-muted p-1 w-fit mb-2">
-                <button
-                  onClick={() => setView("signin")}
-                  className={`px-4 py-1.5 rounded-sm text-sm font-medium transition-colors ${
-                    view === "signin"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground"
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  onClick={() => setView("signup")}
-                  className={`px-4 py-1.5 rounded-sm text-sm font-medium transition-colors ${
-                    view === "signup"
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground"
-                  }`}
-                >
-                  Create Account
-                </button>
-              </div>
-              <DrawerTitle>
-                {view === "signin" ? "Welcome back" : "Create your account"}
-              </DrawerTitle>
-              <DrawerDescription>
-                {view === "signin"
-                  ? "Sign in to save favorites and track your inspections."
-                  : "Join El-Moore to start building your investment portfolio."}
-              </DrawerDescription>
-            </DrawerHeader>
+  const setUp =
+    (k: keyof typeof EMPTY_SIGNUP) =>
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      setSignup((f) => ({ ...f, [k]: e.target.value }));
 
-            <DrawerBody>
-              {view === "signin" ? (
-                <form onSubmit={handleSignIn} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="drawer-signin-email"
-                      className="flex items-center gap-2"
-                    >
-                      <Mail className="h-4 w-4" /> Email
-                    </Label>
-                    <Input
-                      id="drawer-signin-email"
-                      type="email"
-                      required
-                      value={signin.email}
-                      onChange={(e) =>
-                        setSignin((f) => ({ ...f, email: e.target.value }))
-                      }
-                      placeholder="you@example.com"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="drawer-signin-password"
-                      className="flex items-center gap-2"
-                    >
-                      <Lock className="h-4 w-4" /> Password
-                    </Label>
-                    <Input
-                      id="drawer-signin-password"
-                      type="password"
-                      required
-                      value={signin.password}
-                      onChange={(e) =>
-                        setSignin((f) => ({ ...f, password: e.target.value }))
-                      }
-                    />
-                  </div>
-
-                  {error && (
-                    <p className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">
-                      {error}
-                    </p>
-                  )}
-
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    size="lg"
-                    disabled={submitting}
-                  >
-                    {submitting ? "Signing in..." : "Sign In"}
-                  </Button>
-
-                  <a
-                    href="/forgot-password"
-                    onClick={close}
-                    className="block text-center text-sm text-muted-foreground hover:text-foreground underline underline-offset-2"
-                  >
-                    Forgot your password?
-                  </a>
-                </form>
-              ) : (
-                <form onSubmit={handleSignUp} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="drawer-signup-firstName"
-                        className="flex items-center gap-2"
-                      >
-                        <User className="h-4 w-4" /> First Name
-                      </Label>
-                      <Input
-                        id="drawer-signup-firstName"
-                        required
-                        value={signup.firstName}
-                        onChange={(e) =>
-                          setSignup((f) => ({ ...f, firstName: e.target.value }))
-                        }
-                        placeholder="Jane"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="drawer-signup-lastName">Last Name</Label>
-                      <Input
-                        id="drawer-signup-lastName"
-                        required
-                        value={signup.lastName}
-                        onChange={(e) =>
-                          setSignup((f) => ({ ...f, lastName: e.target.value }))
-                        }
-                        placeholder="Doe"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="drawer-signup-middleName">
-                      Middle Name (optional)
-                    </Label>
-                    <Input
-                      id="drawer-signup-middleName"
-                      value={signup.middleName}
-                      onChange={(e) =>
-                        setSignup((f) => ({ ...f, middleName: e.target.value }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="drawer-signup-email"
-                      className="flex items-center gap-2"
-                    >
-                      <Mail className="h-4 w-4" /> Email
-                    </Label>
-                    <Input
-                      id="drawer-signup-email"
-                      type="email"
-                      required
-                      value={signup.email}
-                      onChange={(e) =>
-                        setSignup((f) => ({ ...f, email: e.target.value }))
-                      }
-                      placeholder="you@example.com"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="drawer-signup-phone"
-                      className="flex items-center gap-2"
-                    >
-                      <Phone className="h-4 w-4" /> Phone
-                    </Label>
-                    <Input
-                      id="drawer-signup-phone"
-                      type="tel"
-                      required
-                      value={signup.phone}
-                      onChange={(e) =>
-                        setSignup((f) => ({ ...f, phone: e.target.value }))
-                      }
-                      placeholder="080..."
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="drawer-signup-password"
-                      className="flex items-center gap-2"
-                    >
-                      <Lock className="h-4 w-4" /> Password
-                    </Label>
-                    <Input
-                      id="drawer-signup-password"
-                      type="password"
-                      required
-                      value={signup.password}
-                      onChange={(e) =>
-                        setSignup((f) => ({ ...f, password: e.target.value }))
-                      }
-                      placeholder="At least 8 characters"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="drawer-signup-confirm">
-                      Confirm Password
-                    </Label>
-                    <Input
-                      id="drawer-signup-confirm"
-                      type="password"
-                      required
-                      value={signup.confirmPassword}
-                      onChange={(e) =>
-                        setSignup((f) => ({
-                          ...f,
-                          confirmPassword: e.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-
-                  {existingAccountEmail && (
-                    <div className="rounded-md bg-gold/15 px-3 py-2.5 text-sm text-foreground">
-                      An account already exists for{" "}
-                      <span className="font-medium">{existingAccountEmail}</span> — if
-                      you&apos;ve purchased a property with us before, this may already be
-                      set up for you.{" "}
-                      <a
-                        href={`/claim-account?email=${encodeURIComponent(existingAccountEmail)}`}
-                        onClick={close}
-                        className="font-semibold underline underline-offset-2"
-                      >
-                        Claim your account
-                      </a>
-                      .
-                    </div>
-                  )}
-
-                  {error && (
-                    <p className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">
-                      {error}
-                    </p>
-                  )}
-
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    size="lg"
-                    disabled={submitting}
-                  >
-                    {submitting ? "Creating account..." : "Create Account"}
-                  </Button>
-                </form>
+  if (step === "verify") {
+    return (
+      <>
+        <DrawerHeader>
+          <DrawerTitle className="font-serif text-[1.9rem] leading-tight font-light">
+            Check your <em>inbox</em>
+          </DrawerTitle>
+          <DrawerDescription>
+            We sent a 6-digit code to{" "}
+            <span className="text-foreground">{signup.email}</span>.
+          </DrawerDescription>
+        </DrawerHeader>
+        <DrawerBody>
+          <form onSubmit={handleVerify} className="flex flex-col gap-7">
+            <Field label="Verification code">
+              {(p) => (
+                <input
+                  {...p}
+                  required
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  className="field numeral text-center text-[min(calc(1rem_+_9.6px),7vw)] tracking-[0.5em]"
+                />
               )}
-            </DrawerBody>
-          </>
+            </Field>
+            {error && <FormError>{error}</FormError>}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="pill pill-forest w-full disabled:opacity-70"
+            >
+              <span>{submitting ? "Verifying…" : "Verify email"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resending}
+              className="ui-caps inline-flex min-h-11 items-center justify-center text-text-2 transition-colors hover:text-foreground disabled:opacity-60"
+            >
+              {resending ? "Resending…" : "Resend code"}
+            </button>
+          </form>
+        </DrawerBody>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <DrawerHeader>
+        <div
+          role="tablist"
+          aria-label="Account"
+          className="mb-5 flex w-fit gap-1 rounded-full bg-muted p-1"
+        >
+          {(["signin", "signup"] as const).map((v) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={cn(
+                "chip",
+                view === v ? "text-paper" : "text-text-2 hover:text-foreground",
+              )}
+            >
+              {view === v && (
+                <motion.span
+                  layoutId="drawer-tab"
+                  className="absolute inset-0 rounded-full bg-forest-900"
+                  transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+                />
+              )}
+              <span className="relative">
+                {v === "signin" ? "Sign in" : "Create account"}
+              </span>
+            </button>
+          ))}
+        </div>
+        <DrawerTitle className="font-serif text-[1.9rem] leading-tight font-light">
+          {view === "signin" ? (
+            <>
+              Welcome <em>back</em>
+            </>
+          ) : (
+            <>
+              Join <em>El-Moore</em>
+            </>
+          )}
+        </DrawerTitle>
+        <DrawerDescription>
+          {view === "signin"
+            ? "Sign in to save favourites and track your inspections."
+            : "Save favourites, request inspections and track your investments."}
+        </DrawerDescription>
+      </DrawerHeader>
+
+      <DrawerBody>
+        {view === "signin" ? (
+          <form onSubmit={handleSignIn} className="flex flex-col gap-7">
+            <Field label="Email">
+              {(p) => (
+                <input
+                  {...p}
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={signin.email}
+                  onChange={(e) =>
+                    setSignin((f) => ({ ...f, email: e.target.value }))
+                  }
+                  className="field"
+                />
+              )}
+            </Field>
+            <Field label="Password">
+              {(p) => (
+                <input
+                  {...p}
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={signin.password}
+                  onChange={(e) =>
+                    setSignin((f) => ({ ...f, password: e.target.value }))
+                  }
+                  className="field"
+                />
+              )}
+            </Field>
+            {error && <FormError>{error}</FormError>}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="pill pill-forest w-full disabled:opacity-70"
+            >
+              <span>{submitting ? "Signing in…" : "Sign in"}</span>
+            </button>
+            <Link
+              href="/forgot-password"
+              onClick={close}
+              className="text-center text-callout text-text-2 underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </form>
         ) : (
-          <>
-            <DrawerHeader>
-              <DrawerTitle>Verify your email</DrawerTitle>
-              <DrawerDescription>
-                We sent a 6-digit code to{" "}
-                <span className="font-medium text-foreground">
-                  {signup.email}
-                </span>
+          <form
+            onSubmit={handleSignUp}
+            className="grid grid-cols-2 gap-x-5 gap-y-7"
+          >
+            <Field label="First name">
+              {(p) => (
+                <input
+                  {...p}
+                  required
+                  autoComplete="given-name"
+                  value={signup.firstName}
+                  onChange={setUp("firstName")}
+                  className="field"
+                />
+              )}
+            </Field>
+            <Field label="Last name">
+              {(p) => (
+                <input
+                  {...p}
+                  required
+                  autoComplete="family-name"
+                  value={signup.lastName}
+                  onChange={setUp("lastName")}
+                  className="field"
+                />
+              )}
+            </Field>
+            <Field label="Middle name" hint="Optional" className="col-span-2">
+              {(p) => (
+                <input
+                  {...p}
+                  autoComplete="additional-name"
+                  value={signup.middleName}
+                  onChange={setUp("middleName")}
+                  className="field"
+                />
+              )}
+            </Field>
+            <Field label="Email" className="col-span-2">
+              {(p) => (
+                <input
+                  {...p}
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={signup.email}
+                  onChange={setUp("email")}
+                  className="field"
+                />
+              )}
+            </Field>
+            <Field label="Phone" className="col-span-2">
+              {(p) => (
+                <input
+                  {...p}
+                  type="tel"
+                  required
+                  autoComplete="tel"
+                  value={signup.phone}
+                  onChange={setUp("phone")}
+                  placeholder="080…"
+                  className="field"
+                />
+              )}
+            </Field>
+            <Field label="Password" hint="At least 8 characters">
+              {(p) => (
+                <input
+                  {...p}
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  value={signup.password}
+                  onChange={setUp("password")}
+                  className="field"
+                />
+              )}
+            </Field>
+            <Field label="Confirm password">
+              {(p) => (
+                <input
+                  {...p}
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  value={signup.confirmPassword}
+                  onChange={setUp("confirmPassword")}
+                  className="field"
+                />
+              )}
+            </Field>
+
+            {existingAccountEmail && (
+              <div
+                role="status"
+                className="col-span-2 border-l-2 border-gold py-1 pl-3 text-callout leading-relaxed text-text-2"
+              >
+                An account already exists for{" "}
+                <span className="text-foreground">{existingAccountEmail}</span>{" "}
+                — if you&apos;ve purchased a property with us before, it may
+                already be set up for you.{" "}
+                <Link
+                  href={`/claim-account?email=${encodeURIComponent(existingAccountEmail)}`}
+                  onClick={close}
+                  className="text-foreground underline underline-offset-4"
+                >
+                  Claim your account
+                </Link>
                 .
-              </DrawerDescription>
-            </DrawerHeader>
-            <DrawerBody>
-              <form onSubmit={handleVerify} className="space-y-4">
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="drawer-verify-code"
-                    className="flex items-center gap-2"
-                  >
-                    <ShieldCheck className="h-4 w-4" /> Verification Code
-                  </Label>
-                  <Input
-                    id="drawer-verify-code"
-                    required
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="123456"
-                    className="text-center text-lg tracking-[0.5em]"
-                  />
-                </div>
-
-                {error && (
-                  <p className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">
-                    {error}
-                  </p>
-                )}
-
-                <Button
-                  type="submit"
-                  className="w-full"
-                  size="lg"
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    "Verifying..."
-                  ) : (
-                    <>
-                      Verify Email <ArrowRight className="h-4 w-4" />
-                    </>
-                  )}
-                </Button>
-
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={resending}
-                  className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2"
-                >
-                  {resending ? "Resending..." : "Resend code"}
-                </button>
-              </form>
-            </DrawerBody>
-          </>
+              </div>
+            )}
+            {error && (
+              <div className="col-span-2">
+                <FormError>{error}</FormError>
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="pill pill-forest col-span-2 w-full disabled:opacity-70"
+            >
+              <span>{submitting ? "Creating account…" : "Create account"}</span>
+            </button>
+          </form>
         )}
-      </DrawerContent>
-    </Drawer>
+      </DrawerBody>
+    </>
   );
 }

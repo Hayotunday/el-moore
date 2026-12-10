@@ -1,15 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, LogOut, Menu, Search, User, X } from "lucide-react";
+import { Heart, LogOut, Search, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 import { toast } from "sonner";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAuth } from "@/contexts/auth-context";
 import { useAuthDrawer } from "@/contexts/auth-drawer-context";
 import { getShortName } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import SearchDialog from "@/components/search-dialog";
+import { EASE_EDITORIAL } from "@/components/motion/ease";
+import { useNavOverDark } from "@/components/nav-theme";
+import Photo from "@/components/ui/photo";
+import logoOnDark from "@/public/assets/el-moore-1.png";
+import logoOnLight from "@/public/assets/el-moore.png";
 
 const navItems = [
   { label: "Lobby", path: "/" },
@@ -20,167 +28,271 @@ const navItems = [
   { label: "About Us", path: "/about-us" },
 ];
 
-const mobileNavItems = [...navItems, { label: "Saved Properties", path: "/saved" }];
+const mobileNavItems = [...navItems, { label: "Saved", path: "/saved" }];
+
+/** Routes rendered on the dark forest canvas — the navbar matches them.
+ *  (Pages that are only partly dark use useDarkUnderNav instead.) */
+const DARK_ROUTES = ["/", "/about-us", "/blog"];
+/** Routes whose first section is a full-bleed hero the navbar floats over. */
+const HERO_ROUTES = ["/"];
+
+
+const isActive = (pathname: string, path: string) =>
+  path === "/" ? pathname === "/" : pathname.startsWith(path);
 
 export default function Navbar() {
   const pathname = usePathname();
+  const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // Pages that open on a dark section (property detail) report it here.
+  const overDark = useNavOverDark();
   const { favorites } = useFavorites();
   const { user, logout } = useAuth();
   const { open: openAuthDrawer } = useAuthDrawer();
+
+  const dark = DARK_ROUTES.includes(pathname) || overDark;
+  const overHero = HERO_ROUTES.includes(pathname) && !scrolled && !open;
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Close the mobile menu on navigation (adjusting state during render,
+  // not in an effect) and on Escape.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   const handleLogout = async () => {
     await logout();
     toast.success("Signed out.");
   };
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const fg = dark || open ? "text-ivory" : "text-forest-900";
+  const iconBtn = cn(
+    "relative flex size-[min(2.75rem,52px)] items-center justify-center rounded-full transition-[background-color,transform] duration-150 active:scale-95",
+    dark || open ? "hover:bg-ivory/10" : "hover:bg-forest-900/6",
+  );
 
   return (
     <>
-    <header
-      className={`flex items-center justify-center sticky top-0 z-50 bg-primary text-primary-foreground backdrop-blur transition-shadow ${
-        scrolled ? "shadow-ambient-lg" : ""
-      }`}
-    >
-      <div className="container lg:flex h-18 items-center justify-between hidden">
-        <Link href="/" className="text-lg font-bold tracking-tight text-foreground shrink-0">
-          <img src="/assets/el-moore-1.png" alt="El-Moore Logo" className="h-11 w-auto" />
-        </Link>
-
-        <nav className="hidden lg:flex items-center gap-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.path}
-              href={item.path}
-              className={`relative px-3 py-2 text-sm font-medium transition-colors rounded-sm ${
-                pathname === item.path
-                  ? "text-primary-foreground"
-                  : "text-primary-foreground/65 hover:text-primary-foreground"
-              }`}
-            >
-              {item.label}
-              {pathname === item.path && (
-                <span className="absolute left-3 right-3 -bottom-0.5 h-0.5 bg-gold rounded-full" />
-              )}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="hidden lg:flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-haspopup="dialog"
-            aria-label="Search properties"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-primary-foreground/85 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
-          >
-            <Search className="h-4.5 w-4.5" strokeWidth={2.5} />
-          </button>
-          <Link
-            href="/saved"
-            aria-label={`Saved properties${favorites.length ? ` (${favorites.length})` : ""}`}
-            className="relative flex h-9 w-9 items-center justify-center rounded-full text-primary-foreground/85 transition-colors hover:bg-primary-foreground/10 hover:text-primary-foreground"
-          >
-            <Heart className="h-4.5 w-4.5" strokeWidth={2.5} />
-            {favorites.length > 0 && (
-              <span className="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-gold text-[9px] font-bold text-secondary-foreground">
-                {favorites.length}
-              </span>
-            )}
-          </Link>
-          {user ? (
-            <div className="flex items-center gap-2 pl-1">
-              <Link
-                href="/profile"
-                className="inline-flex items-center gap-2 rounded-md border border-primary-foreground/25 px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-foreground/10 transition-colors active:scale-[0.97]"
-              >
-                <User className="h-4 w-4" /> {getShortName(user) || "Profile"}
-              </Link>
-              <button
-                onClick={handleLogout}
-                title="Sign out"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-primary-foreground/70 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-colors"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => openAuthDrawer("signin")}
-              className="inline-flex items-center gap-2 rounded-md border border-primary-foreground/25 px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-foreground/10 transition-colors active:scale-[0.97]"
-            >
-              <User className="h-4 w-4" /> Sign In
-            </button>
-          )}
-        </div>
-
-        <button className="lg:hidden p-2" onClick={() => setOpen(!open)}>
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </div>
-
-      <div className="lg:hidden w-full bg-primary p-4 space-y-1">
-        <div className="flex justify-between items-center">
-          <Link href="/" className="flex items-center gap-2">
-            <img src="/assets/el-moore-1.png" alt="El-Moore Logo" className="h-11 w-auto" />
+      <header
+        className={cn(
+          "fixed inset-x-0 top-0 z-50 h-(--nav-h) transition-[background-color,backdrop-filter] duration-500",
+          fg,
+          overHero
+            ? "bg-transparent"
+            : dark || open
+              ? "glass-forest"
+              : "glass-paper",
+        )}
+      >
+        <div className="container relative flex h-full items-center justify-between gap-3 sm:gap-6">
+          <Link href="/" className="min-w-0 shrink" aria-label="El-Moore — home">
+            {/* Sized for a ~48px-tall slot at 2x, not the 2,000px source. */}
+            <Photo
+              src={dark || open ? logoOnDark : logoOnLight}
+              alt="El-Moore Real Estate"
+              width={240}
+              quality={82}
+              placeholder="empty"
+              priority
+              className="h-[min(2.5rem,48px)] w-auto"
+            />
           </Link>
 
-          <div className="flex items-center gap-1">
+          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+            {navItems.map((item) => {
+              const active = isActive(pathname, item.path);
+              return (
+                <Link
+                  key={item.path}
+                  href={item.path}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative px-3 py-2 text-[min(var(--text-footnote),16px)] tracking-[0.01em] transition-opacity",
+                    active ? "opacity-100" : "opacity-65 hover:opacity-100",
+                  )}
+                >
+                  {item.label}
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active"
+                      className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-gold"
+                      transition={{ type: "spring", bounce: 0, duration: 0.45 }}
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-haspopup="dialog"
               aria-label="Search properties"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-primary-foreground/80 hover:bg-primary-foreground/10"
+              className={iconBtn}
             >
-              <Search className="h-4.5 w-4.5" />
+              <Search className="h-4.5 w-4.5" strokeWidth={1.75} />
             </button>
-            <button className="p-2" onClick={() => setOpen(!open)}>
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
+            <Link
+              href="/saved"
+              aria-label={`Saved properties${favorites.length ? ` (${favorites.length})` : ""}`}
+              className={cn(iconBtn, "hidden sm:flex")}
+            >
+              <Heart className="h-4.5 w-4.5" strokeWidth={1.75} />
+              {favorites.length > 0 && (
+                <span className="absolute top-0.5 right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-caption leading-none font-semibold text-forest-950 tabular-nums">
+                  {favorites.length}
+                </span>
+              )}
+            </Link>
 
-        {open && (
-          <>
-            {mobileNavItems.map((item) => (
-              <Link
-                key={item.path}
-                href={item.path}
-                onClick={() => setOpen(false)}
-                className={`w-full block px-3 py-2 rounded-sm text-sm font-medium ${
-                  pathname === item.path
-                    ? "bg-primary-foreground/10 text-primary-foreground"
-                    : "text-primary-foreground/70"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div className="pt-2 mt-2 border-t border-primary-foreground/10">
+            <div className="hidden items-center gap-1 pl-2 lg:flex">
               {user ? (
                 <>
                   <Link
                     href="/profile"
-                    onClick={() => setOpen(false)}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-sm text-sm font-medium text-primary-foreground/70"
+                    className={cn("pill min-h-[min(2.75rem,52px)] text-[min(var(--text-footnote),16px)]", dark ? "pill-ivory" : "pill-forest")}
                   >
-                    <User className="h-4 w-4" /> {getShortName(user) || "My Profile"}
+                    <User className="h-3.5 w-3.5" /> {getShortName(user) || "Profile"}
+                  </Link>
+                  <button
+                    onClick={handleLogout}
+                    aria-label="Sign out"
+                    title="Sign out"
+                    className={iconBtn}
+                  >
+                    <LogOut className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => openAuthDrawer("signin")}
+                  className={cn("pill min-h-[min(2.75rem,52px)] text-[min(var(--text-footnote),16px)]", dark ? "pill-ivory" : "pill-forest")}
+                >
+                  <span>Sign In</span>
+                </button>
+              )}
+            </div>
+
+            {/* Two-line menu glyph — morphs to a cross */}
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              aria-label={open ? "Close menu" : "Open menu"}
+              className={cn(iconBtn, "lg:hidden")}
+            >
+              <span className="relative block h-3 w-6">
+                <span
+                  className={cn(
+                    "absolute left-0 h-px w-6 bg-current transition-transform duration-300",
+                    open ? "top-1/2 rotate-45" : "top-0",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "absolute left-0 h-px w-6 bg-current transition-transform duration-300",
+                    open ? "top-1/2 -rotate-45" : "top-full",
+                  )}
+                />
+              </span>
+            </button>
+          </div>
+
+          {/* Hairline under the bar, drawn on load (hidden once it turns to glass) */}
+          <motion.span
+            aria-hidden
+            className={cn(
+              "absolute inset-x-4 bottom-0 h-px origin-left sm:inset-x-6 md:inset-x-8",
+              dark || open ? "bg-ivory/20" : "bg-forest-900/12",
+            )}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: overHero ? 1 : 0 }}
+            transition={{ duration: reduce ? 0 : 1.1, ease: EASE_EDITORIAL }}
+          />
+        </div>
+      </header>
+
+      {/* Mobile menu — a full-screen forest sheet that grows from the menu
+          button (top-right) and retreats back into it. */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            id="mobile-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            className="theme-dark fixed inset-0 z-40 flex flex-col overflow-y-auto pt-(--nav-h) lg:hidden"
+            initial={reduce ? { opacity: 0 } : { clipPath: "circle(0% at calc(100% - 2.25rem) 2.25rem)" }}
+            animate={reduce ? { opacity: 1 } : { clipPath: "circle(150% at calc(100% - 2.25rem) 2.25rem)" }}
+            exit={reduce ? { opacity: 0 } : { clipPath: "circle(0% at calc(100% - 2.25rem) 2.25rem)" }}
+            transition={{ duration: reduce ? 0.2 : 0.7, ease: EASE_EDITORIAL }}
+          >
+            <nav aria-label="Mobile" className="container flex flex-1 flex-col justify-center gap-1 py-10">
+              {mobileNavItems.map((item, i) => {
+                const active = isActive(pathname, item.path);
+                return (
+                  <div key={item.path} className="overflow-hidden">
+                    <motion.div
+                      initial={{ y: reduce ? 0 : "105%" }}
+                      animate={{ y: 0 }}
+                      transition={{ duration: 0.7, ease: EASE_EDITORIAL, delay: reduce ? 0 : 0.15 + i * 0.05 }}
+                    >
+                      <Link
+                        href={item.path}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "headline flex items-baseline gap-4 py-1.5",
+                          active ? "text-ivory" : "text-ivory/60",
+                        )}
+                      >
+                        <span className="label text-caption text-gold">({String(i + 1).padStart(2, "0")})</span>
+                        {item.label}
+                      </Link>
+                    </motion.div>
+                  </div>
+                );
+              })}
+            </nav>
+            <motion.div
+              className="container flex items-center justify-between gap-4 border-t border-hairline py-6"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: reduce ? 0 : 0.5 }}
+            >
+              {user ? (
+                <>
+                  <Link href="/profile" className="pill pill-ivory">
+                    <User className="h-3.5 w-3.5" /> {getShortName(user) || "My Profile"}
                   </Link>
                   <button
                     onClick={() => {
                       setOpen(false);
                       handleLogout();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-sm text-sm font-medium text-primary-foreground/70"
+                    className="ui-caps flex min-h-11 items-center gap-2 text-text-2"
                   >
                     <LogOut className="h-4 w-4" /> Sign out
                   </button>
@@ -191,17 +303,17 @@ export default function Navbar() {
                     setOpen(false);
                     openAuthDrawer("signin");
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-sm text-sm font-medium text-primary-foreground/70"
+                  className="pill pill-gold w-full"
                 >
-                  <User className="h-4 w-4" /> Sign In
+                  <span>Sign In</span>
                 </button>
               )}
-            </div>
-          </>
+            </motion.div>
+          </motion.div>
         )}
-      </div>
-    </header>
-    <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
+      </AnimatePresence>
+
+      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

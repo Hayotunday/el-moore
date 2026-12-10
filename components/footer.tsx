@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import RevealText from "@/components/motion/reveal-text";
+import DrawLine from "@/components/motion/draw-line";
 
 // The management/marketer portal is a separate deployment (a separate repo)
 // as of the storefront/dashboard split — point this at its real deployed URL.
@@ -35,38 +37,51 @@ const columns = [
 
 export default function Footer() {
   return (
-    <footer className="w-full bg-primary text-primary-foreground">
-      <div className="container pt-20 pb-10">
-        <div className="grid grid-cols-2 gap-10 border-b border-white/12 pb-12 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
-          <div>
-            <img src="/assets/el-moore-1.png" alt="El-Moore Logo" className="h-8 w-auto mb-4" />
-            <p className="max-w-[26ch] text-sm leading-relaxed text-primary-foreground/60">
-              RC: 1938760. A registered brokerage for verified land and property
-              investment across Nigeria.
+    <footer className="theme-dark w-full overflow-hidden">
+      <div className="container pt-24">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-12 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div className="col-span-2 md:col-span-1">
+            <p className="headline max-w-[14ch]">
+              Verified land. <em>Curated</em> living.
+            </p>
+            <p className="body-editorial mt-5 text-sm">
+              A registered brokerage for verified land and property investment
+              across Nigeria.
             </p>
           </div>
           {columns.map((col) => (
             <div key={col.heading}>
-              <h4 className="mb-4 text-[0.7rem] font-semibold tracking-widest text-primary-foreground/55 uppercase">
-                {col.heading}
-              </h4>
-              <div className="flex flex-col gap-2.5">
+              <h4 className="label mb-5 text-text-3">({col.heading})</h4>
+              <ul className="flex flex-col gap-3">
                 {col.links.map((link) => (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    className="text-sm text-primary-foreground/85 transition-colors hover:text-gold"
-                  >
-                    {link.label}
-                  </Link>
+                  <li key={link.label}>
+                    <Link
+                      href={link.href}
+                      className="text-sm text-text-2 transition-colors hover:text-ivory"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           ))}
         </div>
-        <p className="pt-8 text-center text-[0.78rem] text-primary-foreground/50">
-          © {new Date().getFullYear()} El-Moore Real Estate. All rights reserved.
-        </p>
+
+        <DrawLine className="mt-20" />
+        <div className="flex flex-wrap items-center justify-between gap-3 py-6 text-caption text-text-3">
+          <p>© {new Date().getFullYear()} El-Moore Real Estate. All rights reserved.</p>
+          <p>RC: 1938760</p>
+        </div>
+      </div>
+
+      {/* Wordmark bleeding off the bottom edge */}
+      <div aria-hidden className="pointer-events-none select-none px-2 sm:px-4">
+        <RevealText
+          as="div"
+          lines={["El-Moore"]}
+          className="display-xl -mb-[0.2em] text-center text-[min(clamp(calc(1rem_+_40px),16vw,17rem),var(--cap,100vw))] leading-none text-ivory/90"
+        />
       </div>
     </footer>
   );

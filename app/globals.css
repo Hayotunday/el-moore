@@ -4,6 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Type scale — also emitted as CSS variables and as text-* utilities
+   (text-caption, text-body, …). */
+@theme {
+  /* Type scale — rem throughout, so every size follows the reader's own
+     text-size setting. Nothing smaller than --text-caption (12px). */
+  --text-caption: 0.75rem;   /* 12px — caps labels, meta, badges */
+  --text-footnote: 0.8125rem;/* 13px — buttons, section labels, notes */
+  --text-callout: 0.875rem;  /* 14px — secondary copy */
+  --text-body: 1rem;         /* 16px — body copy, inputs */
+  --text-lead: 1.125rem;     /* 18px — intros */
+  --text-title-3: 1.25rem;   /* 20px — card titles */
+  --text-title-2: 1.5rem;    /* 24px — sub-headings */
+  --text-title-1: 2rem;      /* 32px — section headings (min) */
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -46,6 +61,20 @@
   --color-dark-green: var(--dark-green);
   --color-ink-soft: var(--ink-soft);
   --color-line: var(--line);
+  --color-forest-950: var(--forest-950);
+  --color-forest-900: var(--forest-900);
+  --color-forest-800: var(--forest-800);
+  --color-forest-700: var(--forest-700);
+  --color-ivory: var(--ivory);
+  --color-paper: var(--paper);
+  --color-paper-200: var(--paper-200);
+  --color-paper-300: var(--paper-300);
+  --color-gold-ink: var(--gold-ink);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-hairline: var(--hairline);
+  --color-emphasis: var(--emphasis);
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -55,61 +84,112 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* ════════════════════════════════════════════════════════════════════
+   El-Moore palette — every value derives from the three brand colours
+   (Forest #142C26, Champagne Gold #CDBF8A, Paper #FAF9F5). Each colour has
+   one job; see DESIGN_SYSTEM.md §2 for the roles table.
+   ════════════════════════════════════════════════════════════════════ */
 :root {
-  /* ── Base — literal El-Moore brand hex, per el-moore-full-brand-guide.pdf ── */
-  --background: #FAF9F5;    /* warm "fine paper" surface — not stark white */
-  --foreground: #142C26;    /* Deep Forest Green — brand primary */
+  /* ── Raw palette ── */
+  --forest-950: #0C1A16;   /* dark page canvas */
+  --forest-900: #142C26;   /* BRAND PRIMARY — raised on dark, solid fills on light */
+  --forest-800: #1D3A32;   /* hover / pressed on dark */
+  --forest-700: #2F4A42;   /* hairlines + inputs on dark */
+  --ivory: #F2EFE6;        /* text on dark */
+  --paper: #FAF9F5;        /* light page canvas */
+  --paper-200: #F1EEE3;    /* tonal layer on light */
+  --paper-300: #E7E2D3;    /* hairlines + inputs on light */
+  --gold: #CDBF8A;         /* ACCENT — one primary CTA per view, prices, active state */
+  --gold-ink: #74682E;     /* gold as TEXT on light surfaces (5.3:1 on paper, AA) */
 
+  /* ── Semantic: light theme (default) ── */
+  --background: var(--paper);
+  --foreground: var(--forest-900);
   --card: #FFFFFF;
-  --card-foreground: #142C26;
-
+  --card-foreground: var(--forest-900);
   --popover: #FFFFFF;
-  --popover-foreground: #142C26;
-
-  --primary: #142C26;       /* Deep Forest Green — navbar, CTA */
+  --popover-foreground: var(--forest-900);
+  --primary: var(--forest-900);
   --primary-foreground: #FFFFFF;
-
-  --secondary: #CDBF8A;     /* Champagne Gold/Ecru — brand secondary */
-  --secondary-foreground: #142C26;
-
-  --muted: #F1EEE3;         /* a shade below --background, for tonal layering (No-Line Rule) */
-  --muted-foreground: #4C5F58;
-
-  --accent: #CDBF8A;
-  --accent-foreground: #142C26;
-
-  --destructive: #DC4C4C;
+  --secondary: var(--gold);
+  --secondary-foreground: var(--forest-900);
+  --muted: var(--paper-200);
+  --muted-foreground: #4C5F58;     /* 6.5:1 on paper */
+  --accent: var(--gold);
+  --accent-foreground: var(--forest-900);
+  --destructive: #C23F3F;
   --destructive-foreground: #FFFFFF;
+  --border: var(--paper-300);
+  --input: var(--paper-300);
+  --ring: var(--forest-900);
 
-  --border: #E7E2D3;
-  --input: #E7E2D3;
-  --ring: #142C26;
+  /* text tiers — secondary / tertiary; every tier stays ≥4.5:1 on its canvas */
+  --text-2: rgba(20, 44, 38, 0.72);
+  --text-3: rgba(20, 44, 38, 0.68);
+  --hairline: rgba(20, 44, 38, 0.14);
+  --emphasis: var(--gold-ink);     /* gold-family text that must stay legible */
 
   --radius: 0.375rem;
+  /* Bar chrome follows text size only up to a cap (as iOS bars do), so
+     the logo and controls never crowd out the page at large text sizes. */
+  --nav-h: min(4.5rem, 84px);
 
-  --sidebar-background: #F1EEE3;
-  --sidebar-foreground: #142C26;
-  --sidebar-primary: #142C26;
+
+  --sidebar-background: var(--paper-200);
+  --sidebar-foreground: var(--forest-900);
+  --sidebar-primary: var(--forest-900);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E7E2D3;
-  --sidebar-accent-foreground: #142C26;
-  --sidebar-border: #E7E2D3;
-  --sidebar-ring: #142C26;
+  --sidebar-accent: var(--paper-300);
+  --sidebar-accent-foreground: var(--forest-900);
+  --sidebar-border: var(--paper-300);
+  --sidebar-ring: var(--forest-900);
 
-  /* Custom tokens */
-  --gold: #CDBF8A;
-  --gold-deep: #8A7C3F;    /* darker gold — for eyebrow text on light backgrounds */
-  --cream: #FAF9F5;
-  --dark-green: #142C26;
-  --ink-soft: rgba(20, 44, 38, 0.68);
-  --line: rgba(20, 44, 38, 0.14);
-
-  /* Green gradient — used for bold CTA sections. 135deg, primary(#001712) -> primary_container(#142C26) per DESIGN_SYSTEM.md */
+  /* ── Legacy aliases — kept so un-migrated pages render unchanged ── */
+  --gold-deep: var(--gold-ink);
+  --cream: var(--paper);
+  --dark-green: var(--forest-900);
+  --ink-soft: var(--text-2);
+  --line: var(--hairline);
   --gradient-green: linear-gradient(135deg, #001712 0%, #142C26 55%, #1D3A32 100%);
 
-  /* Ambient tonal shadow — rgba(27,28,26,.06), 40px blur, 12px Y-offset, per the "No-Line Rule" */
   --shadow-ambient: 0 12px 40px rgba(27, 28, 26, 0.06);
   --shadow-ambient-lg: 0 20px 60px rgba(27, 28, 26, 0.1);
+
+  /* ── Motion tokens ── */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Dark theme scope — wrap a page (or section) in .theme-dark and every
+   semantic token, including shadcn/ui components inside it, flips. ── */
+.theme-dark {
+  --background: var(--forest-950);
+  --foreground: var(--ivory);
+  --card: var(--forest-900);
+  --card-foreground: var(--ivory);
+  --popover: var(--forest-900);
+  --popover-foreground: var(--ivory);
+  --primary: var(--ivory);
+  --primary-foreground: var(--forest-950);
+  --secondary: var(--gold);
+  --secondary-foreground: var(--forest-950);
+  --muted: var(--forest-900);
+  --muted-foreground: rgba(242, 239, 230, 0.72);
+  --accent: var(--gold);
+  --accent-foreground: var(--forest-950);
+  --border: rgba(242, 239, 230, 0.14);
+  --input: rgba(242, 239, 230, 0.22);
+  --ring: var(--gold);
+  --destructive: #E58A7F;               /* lifted for ≥4.5:1 on forest-950 */
+
+  --text-2: rgba(242, 239, 230, 0.72);  /* 8.5:1 */
+  --text-3: rgba(242, 239, 230, 0.56);  /* 5.6:1 */
+  --hairline: rgba(242, 239, 230, 0.14);
+  --emphasis: var(--gold);              /* 9.7:1 */
+
+  background-color: var(--background);
+  color: var(--foreground);
+  color-scheme: dark;
 }
 
 /* .dark {
@@ -173,6 +253,30 @@
   }
   html {
     @apply font-sans;
+    /* Keep iOS from inflating text on rotation; the user's own text-size
+       setting still applies (below). */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* iPhone & iPad: adopt the system text size (Settings → Display & Text
+     Size / Dynamic Type). 17px at the default setting, scaling with the
+     user's choice — every rem in the system follows. Scoped to iOS
+     (-webkit-touch-callout) because macOS resolves this keyword to 13px. */
+  @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+    html {
+      font: -apple-system-body;
+      font-family: var(--font-sans), system-ui, sans-serif;
+    }
+  }
+  /* Long words in big display type wrap instead of overflowing when the
+     user's text size is large. */
+  h1, h2, h3, .display, .display-xl, .headline {
+    overflow-wrap: break-word;
+  }
+  /* Page grids: columns may shrink below their content's min-width, so one
+     long word or number at a large text size can't widen the whole page. */
+  :where(.container.grid) > * {
+    min-width: 0;
   }
   h1,
   h2,
@@ -207,30 +311,6 @@
   }
   .border-gold {
     border-color: var(--gold);
-  }
-  /* ── Editorial eyebrow label — small caps kicker with a leading rule, used
-     above serif headings site-wide ── */
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--gold-deep);
-  }
-  .eyebrow::before {
-    content: "";
-    width: 1.6rem;
-    height: 1px;
-    background: var(--gold-deep);
-  }
-  .eyebrow.on-dark {
-    color: var(--gold);
-  }
-  .eyebrow.on-dark::before {
-    background: var(--gold);
   }
 }
 
@@ -286,3 +366,283 @@
   }
 }
 
+
+/* ════════════════════════════════════════════════════════════════════
+   Editorial type scale — Fraunces (display) + Axiforma (body/UI).
+   Tracking and leading are size-specific: large type tightens, small
+   type opens up. Fraunces is variable with an opsz axis, so optical
+   sizing gives hairline contrast at display sizes automatically.
+   ════════════════════════════════════════════════════════════════════ */
+@layer utilities {
+  /* Wrapped in :where() so these carry zero specificity — a utility on the
+     same element (text-[clamp(...)], text-gold, leading-none) always wins. */
+  :where(.display-xl, .display, .headline, .numeral) {
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
+    font-weight: 300;
+  }
+  /* Headings grow with the reader's text size by the same number of pixels
+     as body copy (calc(1rem + Npx)), so they stay larger than body text
+     without growing out of proportion. Display type is also capped to the
+     viewport (--cap), so a long word always fits on its line. */
+  .display-xl { --cap: 16vw; }
+  .display { --cap: 13.5vw; }
+  .headline { --cap: 11vw; }
+  :where(.display-xl) {
+    font-size: min(clamp(calc(1rem + 48px), 13vw, 12rem), var(--cap));
+    line-height: 0.86;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+  }
+  :where(.display) {
+    font-size: min(clamp(calc(1rem + 24px), 6vw, 5.5rem), var(--cap));
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+  }
+  :where(.headline) {
+    font-size: min(clamp(calc(1rem + 12px), 3vw, 2.75rem), var(--cap));
+    line-height: 1.04;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+  }
+  :where(.numeral) {
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  /* italic/roman mix — <em> inside display type switches to Fraunces italic */
+  :is(.display-xl, .display, .headline) em {
+    font-style: italic;
+    font-weight: 300;
+  }
+  /* (ABOUT) — parenthesised section label */
+  :where(.label) {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: var(--text-footnote);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--foreground);
+  }
+  :where(.body-editorial) {
+    font-size: var(--text-body);
+    line-height: 1.6;
+    color: var(--text-2);
+    max-width: 38ch;
+  }
+  :where(.ui-caps) {
+    font-size: var(--text-caption);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Pill buttons — the only buttons in the editorial system. Feedback on
+     pointer-down (active), not on release. */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;               /* 44px — the minimum touch target */
+    padding: 0.75rem 1.5rem;
+    border-radius: 9999px;
+    font-size: var(--text-footnote);
+    font-weight: 500;
+    line-height: 1.2;               /* only matters if a label wraps; the cap trim keeps one line centred */
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    text-wrap: balance;
+    max-width: 100%;
+    /* Optical centring: trim the line box to the capitals so flex centring
+       centres the letters themselves, not the font's taller ascender. */
+    text-box: trim-both cap alphabetic;
+    transition:
+      transform 120ms ease-out,
+      background-color 200ms ease-out,
+      color 200ms ease-out,
+      border-color 200ms ease-out;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pill > *, .chip > * { text-box: trim-both cap alphabetic; }
+  /* Chrome lays a <button>'s content out in an internal box, which trims
+     a second time and lifts the label ~1.5px. On buttons, trim only the
+     label: wrap button text in a <span> (icons can sit beside it). */
+  button:is(.pill, .chip):has(> span) { text-box: normal; }
+  .pill:active { transform: scale(0.97); }
+
+  /* Segmented-control option (status filter, hold period, drawer tabs).
+     Same centring and target size as .pill; the selected fill is a
+     separate animated layer inside it. */
+  .chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 9999px;
+    font-size: var(--text-caption);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 200ms ease-out, transform 120ms ease-out;
+  }
+  .chip:active { transform: scale(0.97); }
+  .chip:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .pill:disabled { opacity: 0.55; pointer-events: none; }
+  .pill:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+  .pill-ivory { background: var(--ivory); color: var(--forest-950); }
+  .pill-ivory:hover { background: #FFFFFF; }
+  .pill-forest { background: var(--forest-900); color: #FFFFFF; }
+  .pill-forest:hover { background: var(--forest-800); }
+  .pill-gold { background: var(--gold); color: var(--forest-950); }
+  .pill-gold:hover { background: #D8CC9C; }
+  .pill-ghost { border: 1px solid var(--hairline); color: var(--foreground); }
+  .pill-ghost:hover { border-color: var(--foreground); }
+
+  .hairline { background: var(--hairline); }
+
+  /* Scalloped arch top — architectural detail on pillar panels.
+     Three concave bites (both corners + centre) carved from the top edge;
+     the layers are intersected so every bite survives. */
+  .arch-top {
+    --arch: 1.75rem;
+    --bite: #0000 var(--arch), #000 calc(var(--arch) + 0.5px);
+    -webkit-mask-image:
+      radial-gradient(circle at 0 0, var(--bite)),
+      radial-gradient(circle at 50% 0, var(--bite)),
+      radial-gradient(circle at 100% 0, var(--bite));
+    -webkit-mask-composite: source-in;
+    mask-image:
+      radial-gradient(circle at 0 0, var(--bite)),
+      radial-gradient(circle at 50% 0, var(--bite)),
+      radial-gradient(circle at 100% 0, var(--bite));
+    mask-composite: intersect;
+  }
+
+  /* Glass chrome — translucent layers content scrolls under */
+  .glass-paper {
+    background: color-mix(in srgb, var(--paper) 78%, transparent);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+  }
+  .glass-forest {
+    background: color-mix(in srgb, var(--forest-950) 62%, transparent);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+  }
+  .glass-panel {
+    background: color-mix(in srgb, var(--forest-900) 46%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
+
+/* ── Accessibility preferences ── */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-dark, .glass-paper, .glass-forest, .glass-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .glass-paper { background: var(--paper); }
+  .glass-forest, .glass-dark { background: var(--forest-950); }
+  .glass-panel { background: var(--forest-900); }
+}
+@media (prefers-contrast: more) {
+  .theme-dark {
+    --text-2: rgba(242, 239, 230, 0.9);
+    --text-3: rgba(242, 239, 230, 0.8);
+    --hairline: rgba(242, 239, 230, 0.4);
+  }
+  :root {
+    --hairline: rgba(20, 44, 38, 0.4);
+  }
+  .glass-panel { background: var(--forest-900); border: 1px solid var(--ivory); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill:active { transform: none; }
+}
+
+/* Lenis smooth scroll — required base styles */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-smooth iframe { pointer-events: none; }
+
+/* ════════════════════════════════════════════════════════════════════
+   Working-page primitives — fields and photography
+   ════════════════════════════════════════════════════════════════════ */
+@layer utilities {
+  /* Underlined field — one style on paper and on dark (tokens flip). */
+  :where(.field) {
+    width: 100%;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--input);
+    border-radius: 0;
+    padding: 0.7rem 0;
+    /* 16px minimum — below this, iOS Safari zooms the page on focus. */
+    font-size: max(1rem, 16px);
+    color: var(--foreground);
+    transition: border-color 200ms ease-out;
+  }
+  .field::placeholder { color: var(--text-3); }
+  .field:focus { outline: none; border-bottom-color: var(--foreground); }
+  .field:focus-visible { box-shadow: 0 1px 0 0 var(--foreground); }
+  .field[aria-invalid="true"] { border-bottom-color: var(--destructive); }
+  select.field { padding-right: 1.5rem; cursor: pointer; }
+  /* Chrome's datalist marker — the suggestions still open on focus/typing. */
+  .field[list]::-webkit-calendar-picker-indicator { display: none !important; }
+  select.field option { color: var(--forest-900); background: var(--paper); }
+
+  /* Photography grade — evens out listing photos of mixed quality: a touch
+     less saturation, a hint of warmth, slightly firmer contrast. */
+  .photo-grade {
+    filter: saturate(0.9) contrast(1.04) sepia(0.06);
+  }
+}
+@media (prefers-contrast: more) {
+  .field { border-bottom-width: 2px; }
+}
+
+/* Route loading hairline (app/(storefront)/loading.tsx). Eases toward 90%,
+   never "completes" on its own: the new page replacing it is the finish. */
+.route-progress {
+  position: fixed;
+  top: var(--nav-h);
+  left: 0;
+  z-index: 40;
+  width: 100%;
+  height: 2px;
+  background: var(--color-gold, #cdbf8a);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  animation:
+    route-progress-in 200ms ease-out 150ms forwards,
+    route-progress-grow 8s cubic-bezier(0.1, 0.7, 0.2, 1) 150ms forwards;
+}
+@keyframes route-progress-in {
+  to { opacity: 1; }
+}
+@keyframes route-progress-grow {
+  from { transform: scaleX(0.08); }
+  to { transform: scaleX(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No sweeping motion: a still line that fades in. */
+  .route-progress {
+    transform: none;
+    opacity: 0;
+    animation: route-progress-in 200ms ease-out 150ms forwards;
+    background: color-mix(in oklab, var(--color-gold, #cdbf8a) 60%, transparent);
+  }
+}

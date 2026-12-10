@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { motion, useInView, useMotionValue, useSpring } from "framer-motion";
+import { animate, useInView } from "framer-motion";
+import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 
 interface AnimatedCounterProps {
   value: number;
@@ -9,37 +10,58 @@ interface AnimatedCounterProps {
   suffix?: string;
   decimals?: number;
   className?: string;
+  /** Seconds for the count-up. Ease-out, so it decelerates into the value. */
+  duration?: number;
 }
 
+/**
+ * Counts up to `value` once scrolled into view. If `value` changes later
+ * (live data landing after the first paint), it re-targets from whatever is
+ * currently on screen instead of restarting from zero.
+ */
 export default function AnimatedCounter({
   value,
   prefix = "",
   suffix = "",
   decimals = 0,
   className = "",
+  duration = 1.8,
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
+  const current = useRef(0);
   const inView = useInView(ref, { once: true, amount: 0.5 });
-  const motionValue = useMotionValue(0);
-  const spring = useSpring(motionValue, { damping: 24, stiffness: 90 });
+  const reduce = useReducedMotion();
 
   useEffect(() => {
-    if (inView) motionValue.set(value);
-  }, [inView, value, motionValue]);
-
-  useEffect(() => {
-    return spring.on("change", (latest) => {
-      if (!ref.current) return;
-      ref.current.textContent = `${prefix}${latest.toLocaleString("en-NG", {
+    const el = ref.current;
+    if (!el || !inView) return;
+    const format = (n: number) =>
+      `${prefix}${n.toLocaleString("en-NG", {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
       })}${suffix}`;
+
+    if (reduce) {
+      current.current = value;
+      el.textContent = format(value);
+      return;
+    }
+    const controls = animate(current.current, value, {
+      duration,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (n) => {
+        current.current = n;
+        el.textContent = format(n);
+      },
     });
-  }, [spring, prefix, suffix, decimals]);
+    return () => controls.stop();
+  }, [inView, value, prefix, suffix, decimals, duration, reduce]);
 
   return (
-    <motion.span ref={ref} className={className}>
-      {prefix}0{suffix}
-    </motion.span>
+    <span ref={ref} className={className}>
+      {prefix}
+      {(0).toFixed(decimals)}
+      {suffix}
+    </span>
   );
 }

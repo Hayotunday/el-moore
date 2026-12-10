@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { listPublicProperties } from "@/lib/api/properties";
 import type { Property, PropertyStatus } from "@/lib/api/types";
 
@@ -58,7 +58,8 @@ export default function SearchDialog({
   const handleSearch = () => {
     const params = new URLSearchParams();
     if (location) params.set("location", location);
-    if (status) params.set("status", status);
+    // Listings defaults to Available, so "Any status" has to be explicit.
+    params.set("status", status || "ALL");
     const max = BUDGETS[budget]?.max;
     if (max) params.set("maxPrice", max);
     router.push(`/listings${params.toString() ? `?${params}` : ""}`);
@@ -77,7 +78,7 @@ export default function SearchDialog({
         role="dialog"
         aria-modal="true"
         aria-label="Search properties"
-        className="relative flex w-full max-w-2xl flex-col gap-5 rounded-md bg-card p-8 shadow-[0_40px_80px_rgba(0,0,0,0.4)]"
+        className="relative flex w-full max-w-3xl bg-paper flex-col gap-8 p-8 shadow-[0_40px_80px_rgba(0,0,0,0.35)] md:p-10"
       >
         <button
           type="button"
@@ -87,62 +88,99 @@ export default function SearchDialog({
         >
           <X className="h-5 w-5" />
         </button>
-        <p className="eyebrow">Find a Property</p>
-        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-[1.2fr_1fr_1fr_auto]">
+        <div>
+          <p className="label mb-3">(Find a property)</p>
+          <h2 className="font-serif text-[min(clamp(calc(1rem_+_12px),3vw,2.25rem),var(--cap,100vw))] leading-tight font-light">
+            Search the <em>showroom</em>
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 items-end gap-6 sm:grid-cols-[1.2fr_1fr_1fr_auto]">
           <div>
-            <label className="mb-2 block text-[0.64rem] font-bold tracking-widest text-foreground/55 uppercase">
+            <label
+              htmlFor="search-location"
+              className="ui-caps block text-caption text-text-3"
+            >
               Location
             </label>
-            <select
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full rounded border border-line bg-background px-3.5 py-3 text-sm text-foreground"
-            >
-              <option value="">Any Location</option>
-              {locations.map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc}
-                </option>
-              ))}
-            </select>
+            <span className="relative block">
+              <select
+                id="search-location"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                className="field"
+              >
+                <option value="">Any Location</option>
+                {locations.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 right-0 h-3.5 w-3.5 -translate-y-1/2 text-text-3"
+              />
+            </span>
           </div>
           <div>
-            <label className="mb-2 block text-[0.64rem] font-bold tracking-widest text-foreground/55 uppercase">
+            <label
+              htmlFor="search-status"
+              className="ui-caps block text-caption text-text-3"
+            >
               Status
             </label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as PropertyStatus | "")}
-              className="w-full rounded border border-line bg-background px-3.5 py-3 text-sm text-foreground"
-            >
-              <option value="">Any Status</option>
-              <option value="AVAILABLE">Available</option>
-              <option value="RESERVED">Reserved</option>
-              <option value="SOLD">Sold</option>
-            </select>
+            <span className="relative block">
+              <select
+                id="search-status"
+                value={status}
+                onChange={(e) =>
+                  setStatus(e.target.value as PropertyStatus | "")
+                }
+                className="field"
+              >
+                <option value="">Any Status</option>
+                <option value="AVAILABLE">Available</option>
+                <option value="RESERVED">Reserved</option>
+                <option value="SOLD">Sold</option>
+              </select>
+              <ChevronDown
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 right-0 h-3.5 w-3.5 -translate-y-1/2 text-text-3"
+              />
+            </span>
           </div>
           <div>
-            <label className="mb-2 block text-[0.64rem] font-bold tracking-widest text-foreground/55 uppercase">
+            <label
+              htmlFor="search-budget"
+              className="ui-caps block text-caption text-text-3"
+            >
               Budget
             </label>
-            <select
-              value={budget}
-              onChange={(e) => setBudget(Number(e.target.value))}
-              className="w-full rounded border border-line bg-background px-3.5 py-3 text-sm text-foreground"
-            >
-              {BUDGETS.map((b, i) => (
-                <option key={b.label} value={i}>
-                  {b.label}
-                </option>
-              ))}
-            </select>
+            <span className="relative block">
+              <select
+                id="search-budget"
+                value={budget}
+                onChange={(e) => setBudget(Number(e.target.value))}
+                className="field"
+              >
+                {BUDGETS.map((b, i) => (
+                  <option key={b.label} value={i}>
+                    {b.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 right-0 h-3.5 w-3.5 -translate-y-1/2 text-text-3"
+              />
+            </span>
           </div>
           <button
             type="button"
             onClick={handleSearch}
-            className="flex items-center justify-center gap-2 rounded-md bg-primary px-7 py-3 text-xs font-bold tracking-wide text-primary-foreground uppercase whitespace-nowrap hover:bg-primary/90 max-[640px]:w-full"
+            className="pill pill-forest gap-2 whitespace-nowrap max-[640px]:w-full"
           >
-            <Search className="h-3.5 w-3.5" /> Search
+            <Search className="h-3.5 w-3.5" /> <span>Search</span>
           </button>
         </div>
       </div>
