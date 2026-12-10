@@ -147,15 +147,39 @@ export function refreshCustomerOnce(): Promise<string | null> {
   return refreshInFlight;
 }
 
+// A request that hasn't answered by now has failed as far as the visitor is
+// concerned: give up so the page can show its error state and "Try again",
+// instead of a skeleton that never resolves. Long enough to ride out a
+// sleeping server spinning back up.
+const REQUEST_TIMEOUT_MS = 30_000;
+
+function withTimeout(signal: AbortSignal | null | undefined): AbortSignal | undefined {
+  if (typeof AbortSignal === "undefined" || !("timeout" in AbortSignal)) return signal ?? undefined;
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  if (!signal) return timeout;
+  return "any" in AbortSignal ? AbortSignal.any([signal, timeout]) : signal;
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
   let token = getStoredToken();
 
-  const send = (authToken: string | null) =>
+  const send = async (authToken: string | null) => {
+    try {
+      return await request(authToken);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "TimeoutError") {
+        throw new ApiError("The server is taking too long to respond. Please try again.", 408);
+      }
+      throw err;
+    }
+  };
+  const request = (authToken: string | null) =>
     fetch(`${API_BASE_URL}/api${path}`, {
       ...options,
+      signal: withTimeout(options.signal),
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
