@@ -53,7 +53,7 @@ export default function Newsletter() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@email.com"
-                className="w-full border-b border-hairline bg-transparent py-3 text-[1.05rem] text-ivory transition-colors placeholder:text-text-3 focus:border-ivory focus:outline-none"
+                className="w-full border-b border-hairline bg-transparent py-3 text-[1.05rem] text-foreground transition-colors placeholder:text-text-3 focus:border-foreground focus:outline-none"
               />
             </label>
             <button type="submit" disabled={subscribing} className="pill pill-gold">

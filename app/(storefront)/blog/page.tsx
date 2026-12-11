@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import SectionLabel from "@/components/ui/section-label";
@@ -15,6 +15,7 @@ import { listPublishedPosts } from "@/lib/api/blog";
 import { formatDate } from "@/lib/utils";
 import type { BlogPost } from "@/lib/api/types";
 import Photo from "@/components/ui/photo";
+import { useDarkUnderNav } from "@/components/nav-theme";
 
 const MASTERCLASS = [
   {
@@ -52,16 +53,24 @@ export default function Blog() {
   }, [attempt]);
 
   const [featured, ...rest] = posts;
+  // The forest band at the foot of the page: the navbar turns forest while
+  // it overlaps it, so the bar stays legible on both surfaces.
+  const bandRef = useRef<HTMLDivElement>(null);
+  useDarkUnderNav(bandRef);
 
   return (
-    <div className="theme-dark -mt-(--nav-h) bg-background pt-(--nav-h) text-foreground">
+    <div>
       <section className="container pt-16 pb-16 md:pt-24 md:pb-24">
         <SectionLabel className="mb-8">The El-Moore Academy</SectionLabel>
         <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-8">
           <RevealText
             as="h1"
             trigger="mount"
-            lines={["Insights for the", <em key="d">discerning</em>, "investor"]}
+            lines={[
+              "Insights for the",
+              <em key="d">discerning</em>,
+              "investor",
+            ]}
             className="display text-[min(clamp(calc(1rem_+_28px),7vw,6.5rem),var(--cap,100vw))] lg:col-span-8"
           />
           <FadeUp trigger="mount" delay={0.35} className="lg:col-span-4">
@@ -74,13 +83,17 @@ export default function Blog() {
       </section>
 
       {loading ? (
-        <section className="container pb-28" aria-busy="true" aria-label="Loading articles">
+        <section
+          className="container pb-28"
+          aria-busy="true"
+          aria-label="Loading articles"
+        >
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
-            <div className="aspect-4/3 animate-pulse bg-forest-900 lg:col-span-7" />
+            <div className="aspect-4/3 animate-pulse bg-paper-200 lg:col-span-7" />
             <div className="space-y-4 lg:col-span-5">
-              <div className="h-4 w-32 animate-pulse bg-forest-900" />
-              <div className="h-12 w-full animate-pulse bg-forest-900" />
-              <div className="h-24 w-5/6 animate-pulse bg-forest-900" />
+              <div className="h-4 w-32 animate-pulse bg-paper-200" />
+              <div className="h-12 w-full animate-pulse bg-paper-200" />
+              <div className="h-24 w-5/6 animate-pulse bg-paper-200" />
             </div>
           </div>
         </section>
@@ -96,7 +109,7 @@ export default function Blog() {
                   setLoading(true);
                   setAttempt((a) => a + 1);
                 }}
-                className="pill pill-ivory"
+                className="pill pill-forest"
               >
                 <span>Try again</span>
               </button>
@@ -131,24 +144,33 @@ export default function Blog() {
                     imgClassName="photo-grade"
                   />
                 ) : (
-                  <div className="flex aspect-4/3 items-center justify-center bg-forest-900">
-                    <span className="label text-text-3">(El-Moore Academy)</span>
+                  <div className="flex aspect-4/3 items-center justify-center bg-paper-200">
+                    <span className="label text-text-3">
+                      (El-Moore Academy)
+                    </span>
                   </div>
                 )}
               </div>
               <FadeUp trigger="mount" delay={0.45} className="lg:col-span-5">
                 <p className="ui-caps flex gap-3 text-text-3">
-                  <span className="text-gold">Featured</span>
-                  {featured.publishedAt && <span>{formatDate(featured.publishedAt)}</span>}
+                  <span className="text-gold-ink">Featured</span>
+                  {featured.publishedAt && (
+                    <span>{formatDate(featured.publishedAt)}</span>
+                  )}
                   <span>{readingTime(featured.content)} min read</span>
                 </p>
                 <h2 className="headline mt-5 text-[min(clamp(calc(1rem_+_14.4px),3vw,2.75rem),var(--cap,100vw))] font-light normal-case underline-offset-[0.15em] decoration-1 group-hover:underline">
                   {featured.title}
                 </h2>
-                <p className="body-editorial mt-5">{excerpt(featured.content, 260)}</p>
-                <span className="ui-caps mt-8 inline-flex items-center gap-2 text-ivory">
+                <p className="body-editorial mt-5">
+                  {excerpt(featured.content, 260)}
+                </p>
+                <span className="ui-caps mt-8 inline-flex items-center gap-2 text-forest-900">
                   Read the article
-                  <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.5} />
+                  <ArrowUpRight
+                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    strokeWidth={1.5}
+                  />
                 </span>
               </FadeUp>
             </Link>
@@ -170,8 +192,11 @@ export default function Blog() {
                 {rest.map((post, i) => (
                   <li key={post.id}>
                     <FadeUp delay={(i % 3) * 0.08}>
-                      <Link href={`/blog/${post.slug}`} className="group block outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        <div className="relative aspect-3/2 overflow-hidden bg-forest-900">
+                      <Link
+                        href={`/blog/${post.slug}`}
+                        className="group block outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <div className="relative aspect-3/2 overflow-hidden bg-paper-200">
                           {post.coverImageUrl ? (
                             <Photo
                               src={post.coverImageUrl}
@@ -182,17 +207,24 @@ export default function Blog() {
                             />
                           ) : (
                             <div className="flex h-full items-center justify-center">
-                              <span className="label text-text-3">(Academy)</span>
+                              <span className="label text-text-3">
+                                (Academy)
+                              </span>
                             </div>
                           )}
                         </div>
                         <p className="ui-caps mt-5 text-caption text-text-3">
-                          {post.publishedAt ? formatDate(post.publishedAt) : "Academy"} — {readingTime(post.content)} min
+                          {post.publishedAt
+                            ? formatDate(post.publishedAt)
+                            : "Academy"}{" "}
+                          — {readingTime(post.content)} min
                         </p>
                         <h3 className="mt-2 font-serif text-[1.35rem] leading-[1.2] font-light underline-offset-4 decoration-1 group-hover:underline">
                           {post.title}
                         </h3>
-                        <p className="mt-3 text-callout leading-relaxed text-text-2">{excerpt(post.content, 140)}</p>
+                        <p className="mt-3 text-callout leading-relaxed text-text-2">
+                          {excerpt(post.content, 140)}
+                        </p>
                       </Link>
                     </FadeUp>
                   </li>
@@ -203,38 +235,48 @@ export default function Blog() {
         </>
       )}
 
-      {/* Legal masterclass */}
-      <section className="bg-forest-900">
-        <div className="container grid gap-12 py-28 md:py-36 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-5">
-            <SectionLabel className="mb-8">Legal Masterclass</SectionLabel>
-            <RevealText
-              lines={["Know the", <em key="p">paperwork</em>]}
-              className="display text-[min(clamp(calc(1rem_+_22.4px),4.8vw,4.25rem),var(--cap,100vw))]"
-            />
-            <FadeUp className="mt-6">
-              <p className="body-editorial max-w-[40ch]">
-                Asset protection and regulatory frameworks every investor
-                should know before committing capital.
-              </p>
-            </FadeUp>
+      {/* The touch of green: masterclass and newsletter share one forest band. */}
+      <div ref={bandRef} className="theme-dark bg-forest-900 text-foreground">
+        {/* Legal masterclass */}
+        <section>
+          <div className="container grid gap-12 py-28 md:py-36 lg:grid-cols-12 lg:gap-8">
+            <div className="lg:col-span-5">
+              <SectionLabel className="mb-8">Legal Masterclass</SectionLabel>
+              <RevealText
+                lines={["Know the", <em key="p">paperwork</em>]}
+                className="display text-[min(clamp(calc(1rem_+_22.4px),4.8vw,4.25rem),var(--cap,100vw))]"
+              />
+              <FadeUp className="mt-6">
+                <p className="body-editorial max-w-[40ch]">
+                  Asset protection and regulatory frameworks every investor
+                  should know before committing capital.
+                </p>
+              </FadeUp>
+            </div>
+            <ol className="lg:col-span-6 lg:col-start-7">
+              {MASTERCLASS.map((m, i) => (
+                <li
+                  key={m.title}
+                  className="grid grid-cols-[3.5rem_1fr] border-t border-hairline py-8 last:border-b"
+                >
+                  <span className="label pt-1 text-gold">
+                    ({String(i + 1).padStart(2, "0")})
+                  </span>
+                  <FadeUp delay={i * 0.08}>
+                    <p className="ui-caps text-caption text-text-3">{m.tag}</p>
+                    <h3 className="mt-2 font-serif text-[min(clamp(calc(1rem_+_4.8px),2vw,1.6rem),var(--cap,100vw))] leading-tight font-light">
+                      {m.title}
+                    </h3>
+                    <p className="mt-2 text-callout leading-relaxed text-text-2">
+                      {m.body}
+                    </p>
+                  </FadeUp>
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="lg:col-span-6 lg:col-start-7">
-            {MASTERCLASS.map((m, i) => (
-              <li key={m.title} className="grid grid-cols-[3.5rem_1fr] border-t border-hairline py-8 last:border-b">
-                <span className="label pt-1 text-gold">({String(i + 1).padStart(2, "0")})</span>
-                <FadeUp delay={i * 0.08}>
-                  <p className="ui-caps text-caption text-text-3">{m.tag}</p>
-                  <h3 className="mt-2 font-serif text-[min(clamp(calc(1rem_+_4.8px),2vw,1.6rem),var(--cap,100vw))] leading-tight font-light">{m.title}</h3>
-                  <p className="mt-2 text-callout leading-relaxed text-text-2">{m.body}</p>
-                </FadeUp>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+        </section>
 
-      <div className="pt-16">
         <Newsletter />
       </div>
     </div>

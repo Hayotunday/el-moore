@@ -32,7 +32,7 @@ const mobileNavItems = [...navItems, { label: "Saved", path: "/saved" }];
 
 /** Routes rendered on the dark forest canvas — the navbar matches them.
  *  (Pages that are only partly dark use useDarkUnderNav instead.) */
-const DARK_ROUTES = ["/", "/about-us", "/blog"];
+const DARK_ROUTES = ["/", "/about-us"];
 /** Routes whose first section is a full-bleed hero the navbar floats over. */
 const HERO_ROUTES = ["/"];
 
