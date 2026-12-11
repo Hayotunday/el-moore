@@ -7,7 +7,7 @@ import Stats from "@/components/home/stats";
 import Showroom from "@/components/home/showroom";
 // import Pillars from "@/components/home/pillars"; // hidden for now, see below
 // import Process from "@/components/home/process"; // hidden for now, see below
-import Faq from "@/components/home/faq";
+// import Faq from "@/components/home/faq"; // hidden for now, see below
 import Newsletter from "@/components/home/newsletter";
 import { listPublicProperties, getPrimaryImages } from "@/lib/api/properties";
 import type { Property } from "@/lib/api/types";
@@ -72,7 +72,10 @@ export default function Lobby() {
       {/* Hidden for now: "How you own with El-Moore". Uncomment to bring it back.
       <Process />
       */}
+      {/* Hidden for now: "(Questions) Before you reach out" FAQ.
+          Uncomment to bring it back.
       <Faq />
+      */}
       <Newsletter />
     </div>
   );
