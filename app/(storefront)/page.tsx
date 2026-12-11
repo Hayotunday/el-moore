@@ -5,7 +5,7 @@ import Hero from "@/components/home/hero";
 import About from "@/components/home/about";
 import Stats from "@/components/home/stats";
 import Showroom from "@/components/home/showroom";
-import Pillars from "@/components/home/pillars";
+// import Pillars from "@/components/home/pillars"; // hidden for now, see below
 // import Process from "@/components/home/process"; // hidden for now, see below
 import Faq from "@/components/home/faq";
 import Newsletter from "@/components/home/newsletter";
@@ -64,7 +64,11 @@ export default function Lobby() {
         images={images}
         loading={loading}
       />
+      {/* Hidden for now: "A vision of verified ownership" and the pillar
+          panels ("At El-Moore, we believe a title is more than paper…").
+          Uncomment to bring it back.
       <Pillars />
+      */}
       {/* Hidden for now: "How you own with El-Moore". Uncomment to bring it back.
       <Process />
       */}

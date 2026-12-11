@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
-// Used only by the hidden parts below; uncomment together with them.
-// import SectionLabel from "@/components/ui/section-label";
-// import RevealText from "@/components/motion/reveal-text";
-// import RevealImage from "@/components/motion/reveal-image";
-// import FadeUp from "@/components/motion/fade-up";
+import SectionLabel from "@/components/ui/section-label";
+import RevealText from "@/components/motion/reveal-text";
+import RevealImage from "@/components/motion/reveal-image";
+import FadeUp from "@/components/motion/fade-up";
 import { EASE_EDITORIAL } from "@/components/motion/ease";
 import { cn } from "@/lib/utils";
 import Photo from "@/components/ui/photo";
@@ -45,8 +44,7 @@ export default function Pillars() {
 
   return (
     <section aria-label="What every El-Moore client owns">
-      {/* Hidden for now: (a) the split statement ("A vision of verified
-          ownership"). Uncomment to bring it back.
+      {/* (a) Split statement */}
       <div className="grid lg:min-h-[85vh] lg:grid-cols-2">
         <RevealImage
           src={photos.poolVilla.src}
@@ -74,7 +72,6 @@ export default function Pillars() {
           </FadeUp>
         </div>
       </div>
-      */}
 
       {/* (b) Pillar panels over a dimmed interior */}
       <div className="relative overflow-hidden py-20 md:py-28">
@@ -82,14 +79,12 @@ export default function Pillars() {
         <div className="absolute inset-0 bg-forest-950/70" />
 
         <div className="container relative">
-          {/* Hidden for now: the intro line above the panels. Uncomment to bring it back.
           <FadeUp className="mb-14 ml-auto max-w-sm md:mb-20">
             <p className="text-body leading-relaxed text-ivory/85">
               At El-Moore, we believe a title is more than paper — it is your
               family&apos;s security, held to a standard you can inspect.
             </p>
           </FadeUp>
-          */}
 
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
             {pillars.map((p, i) => (
