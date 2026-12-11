@@ -75,16 +75,16 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Wordmark: sits clear of the edge on phones (plus the home-indicator
-          inset); bleeds off the bottom edge from tablet width up. */}
+      {/* Wordmark: sits clear of the bottom edge at every size (on phones,
+          also clear of the home-indicator inset). */}
       <div
         aria-hidden
-        className="pointer-events-none select-none px-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:px-4 md:pb-0"
+        className="pointer-events-none select-none px-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:px-4 md:pb-12 lg:pb-16"
       >
         <RevealText
           as="div"
           lines={["El-Moore"]}
-          className="display-xl text-center md:-mb-[0.2em] text-[min(clamp(calc(1rem_+_40px),16vw,17rem),var(--cap,100vw))] leading-none text-ivory/90"
+          className="display-xl text-center text-[min(clamp(calc(1rem_+_40px),16vw,17rem),var(--cap,100vw))] leading-none text-ivory/90"
         />
       </div>
     </footer>
