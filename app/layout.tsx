@@ -18,7 +18,6 @@ import { AuthProvider } from "@/contexts/auth-context";
 import { AuthDrawerProvider } from "@/contexts/auth-drawer-context";
 import AuthDrawer from "@/components/auth-drawer";
 import ReferralTracker from "@/components/referral-tracker";
-import SplashScreen from "@/components/splash-screen";
 import ChatbotFab from "@/components/chatbot-fab";
 import SmoothScroll from "@/components/motion/smooth-scroll";
 
@@ -108,7 +107,6 @@ export default function RootLayout({
           <AuthDrawerProvider>
             <ReferralTracker />
             <SmoothScroll />
-            <SplashScreen />
             <Navbar />
             <NavigationProgress />
             {/* The navbar is fixed; pages with a full-bleed hero pull up
