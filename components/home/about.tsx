@@ -44,6 +44,10 @@ export default function About() {
       <div className="flex flex-col gap-6 lg:col-span-4 lg:pl-6">
         <FadeUp className="flex flex-col gap-5">
           <p className="body-editorial">
+            At El-Moore, we help people buy land and property without fear of
+            being cheated.
+          </p>
+          <p className="body-editorial">
             El-Moore exists because too many Nigerians have paid for land that
             was never really theirs to buy.
           </p>
