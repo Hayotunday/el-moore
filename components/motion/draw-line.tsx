@@ -17,7 +17,7 @@ export default function DrawLine({
 }) {
   const reduce = useReducedMotion();
   const visible = {
-    scaleX: 1,
+    transform: "scaleX(1)",
     opacity: 1,
     transition: { duration: reduce ? 0.3 : 1.1, ease: EASE_EDITORIAL, delay },
   };
@@ -25,7 +25,8 @@ export default function DrawLine({
     <motion.div
       aria-hidden
       className={cn("hairline h-px w-full origin-left", className)}
-      initial={reduce ? { opacity: 0 } : { scaleX: 0 }}
+      // A whole transform string, so the compositor runs it (smooth mid-scroll).
+      initial={reduce ? { opacity: 0 } : { transform: "scaleX(0)" }}
       {...(trigger === "mount"
         ? { animate: visible }
         : { whileInView: visible, viewport: { once: true, amount: 1 } })}

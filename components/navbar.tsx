@@ -228,8 +228,8 @@ export default function Navbar() {
               "absolute inset-x-4 bottom-0 h-px origin-left sm:inset-x-6 md:inset-x-8",
               dark || open ? "bg-ivory/20" : "bg-forest-900/12",
             )}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: overHero ? 1 : 0 }}
+            initial={{ transform: "scaleX(0)" }}
+            animate={{ transform: `scaleX(${overHero ? 1 : 0})` }}
             transition={{ duration: reduce ? 0 : 1.1, ease: EASE_EDITORIAL }}
           />
         </div>
@@ -256,8 +256,8 @@ export default function Navbar() {
                 return (
                   <div key={item.path} className="overflow-hidden">
                     <motion.div
-                      initial={{ y: reduce ? 0 : "105%" }}
-                      animate={{ y: 0 }}
+                      initial={{ transform: `translateY(${reduce ? 0 : 105}%)` }}
+                      animate={{ transform: "translateY(0%)" }}
                       transition={{ duration: 0.7, ease: EASE_EDITORIAL, delay: reduce ? 0 : 0.15 + i * 0.05 }}
                     >
                       <Link

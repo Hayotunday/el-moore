@@ -91,8 +91,8 @@ export default function Pillars() {
               <motion.li
                 key={p.href}
                 className={cn(i % 2 === 1 && "lg:mt-24")}
-                initial={{ opacity: 0, y: reduce ? 0 : 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, transform: `translateY(${reduce ? 0 : 40}px)` }}
+                whileInView={{ opacity: 1, transform: "translateY(0px)" }}
                 viewport={{ once: true, amount: 0.3 }}
                 transition={{ duration: 0.9, ease: EASE_EDITORIAL, delay: i * 0.1 }}
               >

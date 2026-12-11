@@ -56,8 +56,8 @@ export default function Process() {
             <motion.li
               key={step.title}
               className="grid grid-cols-[3rem_1fr] gap-x-4 border-b border-hairline py-6"
-              initial={{ opacity: 0, y: reduce ? 0 : 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, transform: `translateY(${reduce ? 0 : 18}px)` }}
+              whileInView={{ opacity: 1, transform: "translateY(0px)" }}
               viewport={{ once: true, amount: 0.5 }}
               transition={{ duration: 0.8, ease: EASE_EDITORIAL, delay: i * 0.08 }}
             >

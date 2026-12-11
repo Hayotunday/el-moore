@@ -43,15 +43,17 @@ export default function RevealText({
     hidden: {},
     visible: { transition: { staggerChildren: stagger, delayChildren: delay } },
   };
+  // Whole `transform` strings (not y/scale shorthands) so framer-motion hands
+  // the animation to the compositor: it keeps playing smoothly while scrolling.
   const line: Variants = reduce
     ? {
-        // y is reset too: the server rendered the full-motion hidden state.
-        hidden: { opacity: 0, y: "0%" },
-        visible: { opacity: 1, y: "0%", transition: { duration: 0.4 } },
+        // transform is reset too: the server rendered the full-motion hidden state.
+        hidden: { opacity: 0, transform: "translateY(0%)" },
+        visible: { opacity: 1, transform: "translateY(0%)", transition: { duration: 0.4 } },
       }
     : {
-        hidden: { y: "110%" },
-        visible: { y: "0%", transition: { duration: 0.95, ease: EASE_EDITORIAL } },
+        hidden: { transform: "translateY(110%)" },
+        visible: { transform: "translateY(0%)", transition: { duration: 0.95, ease: EASE_EDITORIAL } },
       };
 
   const playProps =

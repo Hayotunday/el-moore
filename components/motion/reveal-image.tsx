@@ -84,10 +84,11 @@ export default function RevealImage({
           className="absolute inset-0"
           variants={
             reduce
-              ? { hidden: { scale: 1 }, visible: { scale: 1 } }
+              ? { hidden: { transform: "scale(1)" }, visible: { transform: "scale(1)" } }
               : {
-                  hidden: { scale: 1.15 },
-                  visible: { scale: 1, transition: { ...transition, duration: 1.5 } },
+                  // Whole transform strings: compositor-run, smooth mid-scroll.
+                  hidden: { transform: "scale(1.15)" },
+                  visible: { transform: "scale(1)", transition: { ...transition, duration: 1.5 } },
                 }
           }
         >

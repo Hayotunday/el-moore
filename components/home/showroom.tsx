@@ -154,9 +154,9 @@ export default function Showroom({ properties, images, loading }: ShowroomProps)
                   key={current.id}
                   aria-live="polite"
                   className="display mx-auto max-w-[15ch] overflow-hidden text-[min(clamp(calc(1rem_+_20px),5vw,4.75rem),var(--cap,100vw))] text-ivory drop-shadow-[0_2px_24px_rgba(12,26,22,0.35)] [grid-area:1/1]"
-                  initial={{ y: reduce ? 0 : "60%", opacity: 0 }}
-                  animate={{ y: 0, opacity: 1, transition: { duration: 0.8, ease: EASE_EDITORIAL, delay: 0.1 } }}
-                  exit={{ y: reduce ? 0 : "-40%", opacity: 0, transition: { duration: 0.35, ease: "easeIn" } }}
+                  initial={{ transform: `translateY(${reduce ? 0 : 60}%)`, opacity: 0 }}
+                  animate={{ transform: "translateY(0%)", opacity: 1, transition: { duration: 0.8, ease: EASE_EDITORIAL, delay: 0.1 } }}
+                  exit={{ transform: `translateY(${reduce ? 0 : -40}%)`, opacity: 0, transition: { duration: 0.35, ease: "easeIn" } }}
                 >
                   {current.title}
                 </motion.h3>

@@ -543,6 +543,21 @@
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
+  /* Touch devices: the bar re-blurs whatever scrolls under it on every frame,
+     and blur cost grows with the radius. A tighter blur over a denser tint
+     reads the same at arm's length and keeps mid-range phone GPUs at 60fps. */
+  @media (hover: none) and (pointer: coarse) {
+    .glass-paper {
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      backdrop-filter: blur(10px) saturate(140%);
+      -webkit-backdrop-filter: blur(10px) saturate(140%);
+    }
+    .glass-forest {
+      background: color-mix(in srgb, var(--forest-950) 80%, transparent);
+      backdrop-filter: blur(10px) saturate(130%);
+      -webkit-backdrop-filter: blur(10px) saturate(130%);
+    }
+  }
 }
 
 /* ── Accessibility preferences ── */
@@ -644,5 +659,33 @@ html.lenis, html.lenis body { height: auto; }
     opacity: 0;
     animation: route-progress-in 200ms ease-out 150ms forwards;
     background: color-mix(in oklab, var(--color-gold, #cdbf8a) 60%, transparent);
+  }
+}
+
+/* ── Scroll-driven drift (components/motion/scroll-effects.tsx) ──
+   Runs on the compositor in step with the scroll, so it can't jitter. */
+@keyframes drift-through {
+  from { transform: translate3d(0, var(--drift), 0); }
+  to { transform: translate3d(0, calc(var(--drift) * -1), 0); }
+}
+@keyframes drift-away {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, var(--drift), 0); }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .parallax-scope { view-timeline: --parallax block; }
+    .parallax {
+      animation: drift-through linear both;
+      animation-timeline: --parallax;
+      animation-range: cover;
+      will-change: transform;
+    }
+    .page-top-drift {
+      animation: drift-away linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 100svh;
+      will-change: transform;
+    }
   }
 }

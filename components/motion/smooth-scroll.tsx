@@ -7,13 +7,16 @@ import Lenis from "lenis";
  * Inertial smooth scrolling (Lenis). Native scroll position is still the
  * source of truth, so framer-motion's useScroll/whileInView keep working.
  *
- * Off entirely under prefers-reduced-motion. Wheel input is left native
+ * Off entirely under prefers-reduced-motion, and on touch-first devices:
+ * phones already scroll with native momentum (which Lenis leaves alone), so
+ * there it would only add a per-frame loop competing with the scroll. Wheel input is left native
  * inside dialogs/drawers and while a modal has locked body scroll
  * (react-remove-scroll marks <body data-scroll-locked>), so overlays scroll
  * themselves and the page behind them stays put.
  */
 export default function SmoothScroll() {
   useEffect(() => {
+    if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     let lenis: Lenis | null = null;
 

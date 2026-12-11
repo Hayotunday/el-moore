@@ -6,10 +6,10 @@ import {
   AnimatePresence,
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
-  useScroll,
-  useTransform,
 } from "framer-motion";
+import { PageTopDrift } from "@/components/motion/scroll-effects";
 import { useReducedMotion } from "@/components/motion/use-reduced-motion";
 import { ArrowDown } from "lucide-react";
 import RevealText from "@/components/motion/reveal-text";
@@ -115,8 +115,10 @@ export default function Hero() {
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
+  // Off screen, the clock stops: no per-frame work while reading further down.
+  const onScreen = useInView(sectionRef, { amount: 0.15 });
   useAnimationFrame((_, delta) => {
-    if (reduce || paused || introDelay === null) return;
+    if (reduce || paused || !onScreen || introDelay === null) return;
     const next = progress.get() + delta / SLIDE_MS;
     if (next >= 1) {
       progress.set(0);
@@ -128,13 +130,6 @@ export default function Hero() {
     setSlide(i);
   };
 
-  // Scroll-away: the photo drifts slower than the page, the wordmark lifts.
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
-  const imageY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "18%"]);
-  const wordY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "-35%"]);
 
   const ready = introDelay !== null;
   const d = introDelay ?? 0;
@@ -154,8 +149,8 @@ export default function Hero() {
     >
       <motion.div
         className="relative flex min-h-[max(40rem,calc(100svh-1rem))] flex-1 flex-col overflow-hidden rounded-[1.25rem] bg-forest-900 sm:min-h-[max(40rem,calc(100svh-1.5rem))]"
-        initial={{ scale: 0.94, opacity: 0.6 }}
-        animate={ready ? { scale: 1, opacity: 1 } : undefined}
+        initial={{ transform: "scale(0.94)", opacity: 0.6 }}
+        animate={ready ? { transform: "scale(1)", opacity: 1 } : undefined}
         // Reduced motion: settle near-instantly rather than zoom in.
         transition={
           reduce
@@ -164,21 +159,38 @@ export default function Hero() {
         }
       >
         {/* Photography — cross-fading stack */}
-        <motion.div className="absolute inset-0" style={{ y: imageY }}>
+        {/* Scroll-away: the photo drifts slower than the page (compositor-driven). */}
+        <PageTopDrift to="18%" className="absolute inset-0">
           {slides.map((s, i) => (
             <motion.div
               key={s.label}
               aria-hidden
               className="absolute inset-0"
               initial={false}
-              animate={{
-                opacity: i === slide ? 1 : 0,
-                scale: reduce || i === slide ? 1 : 1.06,
-              }}
-              transition={{
-                opacity: { duration: 1.6, ease: "easeInOut" },
-                scale: { duration: SLIDE_MS / 1000 + 1.6, ease: "linear" },
-              }}
+              // The current slide eases out of a slight zoom while it shows.
+              // A slide that has faded out resets its zoom in one step and is
+              // hidden, so off-screen slides cost the GPU nothing. Whole
+              // transform strings let the compositor run the zoom.
+              animate={
+                i === slide
+                  ? { opacity: 1, transform: "scale(1)", visibility: "visible" }
+                  : {
+                      opacity: 0,
+                      transform: `scale(${reduce ? 1 : 1.06})`,
+                      transitionEnd: { visibility: "hidden" },
+                    }
+              }
+              transition={
+                i === slide
+                  ? {
+                      opacity: { duration: 1.6, ease: "easeInOut" },
+                      transform: { duration: SLIDE_MS / 1000 + 1.6, ease: "linear" },
+                    }
+                  : {
+                      opacity: { duration: 1.6, ease: "easeInOut" },
+                      transform: { duration: 0, delay: 1.6 },
+                    }
+              }
             >
               <Photo
                 src={s.photo.src}
@@ -191,7 +203,7 @@ export default function Hero() {
               />
             </motion.div>
           ))}
-        </motion.div>
+        </PageTopDrift>
         {/* Legibility scrims — tuned for the brightest photo (white walls,
             blue sky), so every slide passes without per-image tweaks.
             1. Top edge: keeps the navbar readable.
@@ -241,9 +253,9 @@ export default function Hero() {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={slide}
-                  initial={{ opacity: 0, y: reduce ? 0 : 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: reduce ? 0 : -8 }}
+                  initial={{ opacity: 0, transform: `translateY(${reduce ? 0 : 10}px)` }}
+                  animate={{ opacity: 1, transform: "translateY(0px)" }}
+                  exit={{ opacity: 0, transform: `translateY(${reduce ? 0 : -8}px)` }}
                   transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
                   aria-live="polite"
                   className="[text-shadow:0_1px_18px_rgba(12,26,22,0.45)]"
@@ -274,7 +286,8 @@ export default function Hero() {
           </div>
 
           {/* Wordmark */}
-          <motion.div style={{ y: wordY }}>
+          {/* The wordmark lifts away as the page scrolls. */}
+          <PageTopDrift to="-35%">
             <RevealText
               as="h1"
               trigger="mount"
@@ -283,7 +296,7 @@ export default function Hero() {
               lines={["El-Moore"]}
               className="display-xl -mb-[0.06em] [--cap:15.5vw] text-[min(clamp(calc(1rem_+_38.4px),15.5vw,15rem),var(--cap,100vw))] text-ivory"
             />
-          </motion.div>
+          </PageTopDrift>
 
           {/* Mobile slide dots */}
           <div className="mt-4 flex gap-2 md:hidden">

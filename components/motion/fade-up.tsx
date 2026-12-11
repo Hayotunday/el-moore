@@ -23,13 +23,14 @@ export default function FadeUp({
   const reduce = useReducedMotion();
   const visible = {
     opacity: 1,
-    y: 0,
+    transform: "translateY(0px)",
     transition: { duration: 0.8, ease: EASE_EDITORIAL, delay },
   };
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: reduce ? 0 : 18 }}
+      // A whole transform string, so the compositor runs it (smooth mid-scroll).
+      initial={{ opacity: 0, transform: `translateY(${reduce ? 0 : 18}px)` }}
       {...(trigger === "mount"
         ? { animate: play ? visible : undefined }
         : { whileInView: visible, viewport: { once: true, amount: 0.3 } })}

@@ -154,15 +154,21 @@ Primitives live in `components/motion/`. Easing is `--ease-editorial` = `cubic-b
 | `RevealImage` | Clip-path wipe plus the photo settling from a 1.15× zoom, 1.2s |
 | `FadeUp` | Supporting copy arriving after a headline: 18px rise, 0.8s |
 | `DrawLine` | Hairline drawing left to right |
-| `Parallax` | Scroll-linked drift of ±20–90px |
+| `Parallax` | Scroll-linked drift of ±20–90px, run by CSS scroll-driven animations (`scroll-effects.tsx`) |
+| `PageTopDrift` | Drift over the first screen of scroll, for the hero |
 | `AnimatedCounter` | Ease-out count-up that re-targets when live data lands |
-| `SmoothScroll` | Lenis inertial scroll. Native inside dialogs and drawers |
+| `SmoothScroll` | Lenis inertial scroll, mouse and trackpad only. Native inside dialogs and drawers, and on touch devices |
 
 **Rules**
 - Order of entrance: headline first, then images, then body copy and buttons.
 - Scroll reveals fire once.
 - Anything a user can touch uses a critically damped spring (no bounce). Bounce is allowed only after a flick.
 - Draggable things track the pointer 1:1. They project momentum (paging rate 0.99) and hand the release velocity to the settle spring.
+- **Keep motion off the main thread (mobile smoothness).** Phones scroll on the compositor thread, so anything JavaScript moves while the page scrolls lags a frame and jitters.
+  - Animate `opacity`, `clipPath` and **whole `transform` strings** (`transform: "translateY(18px)"`), never framer's `y`, `x`, `scale` or `scaleX` shorthands. Only the former are handed to the compositor.
+  - Never drive a transform from the scroll position in JavaScript (`useScroll` + `useTransform`). Use `Parallax` or `PageTopDrift`: they use CSS scroll timelines, falling back to framer-motion only for a mouse on browsers without support.
+  - Things that loop (the hero autoplay) pause when off screen. Slides that have faded out are `visibility: hidden`.
+  - Glass chrome uses a smaller blur radius on touch devices.
 - **Reduced motion:** springs, slides and parallax become short fades; autoplay stops; Lenis is off. Use `useReducedMotion` from `components/motion/use-reduced-motion` (hydration-safe), not framer-motion's.
 
 ---
