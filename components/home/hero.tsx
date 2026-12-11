@@ -33,7 +33,7 @@ const slides: {
   ctaHref: string;
 }[] = [
   {
-    photo: photos.featured,
+    photo: photos.residenceMarble,
     badge: "Ikoyi, Lagos — ₦250,000,000",
     label: "Featured Estate",
     tagline: (
@@ -48,7 +48,7 @@ const slides: {
     ctaHref: "#showroom",
   },
   {
-    photo: photos.villaDusk,
+    photo: photos.residenceDriveway,
     label: "Who We Are",
     tagline: (
       <>
@@ -62,7 +62,7 @@ const slides: {
     ctaHref: "#who-we-are",
   },
   {
-    photo: photos.livingRoom,
+    photo: photos.residenceMarble,
     badge: "Gwarinpa, Abuja — ₦85,000,000",
     label: "New Listing",
     tagline: (
@@ -77,7 +77,7 @@ const slides: {
     ctaHref: "#showroom",
   },
   {
-    photo: photos.poolVilla,
+    photo: photos.residenceDriveway,
     label: "Real Estate & Land Investment",
     tagline: (
       <>
