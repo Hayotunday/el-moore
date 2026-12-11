@@ -71,7 +71,7 @@ export default function AboutUs() {
           trigger="mount"
           delay={0.2}
           priority
-          className="aspect-4/5 w-full sm:aspect-video md:aspect-[21/9]"
+          className="aspect-video w-full md:aspect-[21/9]"
         />
       </Parallax>
 

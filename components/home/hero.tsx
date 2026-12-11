@@ -191,15 +191,27 @@ export default function Hero() {
                     }
               }
             >
-              <Photo
-                src={s.photo.src}
-                alt=""
-                fill
-                sizes="100vw"
-                quality={82}
-                priority={i === 0}
-                className="object-cover"
+              {/* Phones and upright tablets: the card is tall and the renders are wide, so a cover
+                  crop showed a thin slice of the house. There, the whole photo
+                  sits centred between the navbar and the copy, over a soft
+                  wash of itself (its 8px blur placeholder, scaled up: no
+                  filter cost) so the card never shows empty bars. On wide
+                  landscape screens the photo fills the card as before. */}
+              <div
+                className="absolute inset-0 scale-110 bg-cover bg-center opacity-70 md:landscape:hidden"
+                style={{ backgroundImage: `url(${s.photo.src.blurDataURL})` }}
               />
+              <div className="absolute inset-x-0 top-(--nav-h) bottom-[25rem] md:landscape:inset-0">
+                <Photo
+                  src={s.photo.src}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  quality={82}
+                  priority={i === 0}
+                  className="object-contain object-center md:landscape:object-cover"
+                />
+              </div>
             </motion.div>
           ))}
         </PageTopDrift>
