@@ -35,9 +35,9 @@ Every value derives from the brand guide's three colours (Forest `#142C26`, Cham
 ### Light and dark pages
 
 - **Dark:** marketing pages (Home, About).
-- **Paper:** reading and working pages (Blog and articles, Listings, Detail, Calculator, Saved, Profile, Helpdesk). The Blog index closes on a forest band (masterclass and newsletter) for its touch of green.
+- **Paper:** reading and working pages (Blog and articles, Listings, Detail, Calculator, Saved, Profile, Helpdesk). Their touches of green are type, links and buttons in brand forest.
 
-Wrap a dark page or section in `.theme-dark`. Every semantic token (`--background`, `--foreground`, `--muted`, `--border`, …) flips inside it, including shadcn/ui components, so you never write per-component dark styles. When a page becomes dark, add its route to `DARK_ROUTES` in `components/navbar.tsx`. Account pages (sign in, sign up, password reset, claim account) share `components/auth/auth-shell.tsx`: a graded photograph on the left, the form on forest on the right, with `AuthStep`, `FormError` and `SubmitButton` for each step. When only part of a page is dark (the property detail's title band, the 404, the Blog index's closing band), call `useDarkUnderNav(ref)` from `components/nav-theme.ts` on that section instead: the navbar goes dark exactly while the section is under it.
+Wrap a dark page or section in `.theme-dark`. Every semantic token (`--background`, `--foreground`, `--muted`, `--border`, …) flips inside it, including shadcn/ui components, so you never write per-component dark styles. When a page becomes dark, add its route to `DARK_ROUTES` in `components/navbar.tsx`. Account pages (sign in, sign up, password reset, claim account) share `components/auth/auth-shell.tsx`: a graded photograph on the left, the form on forest on the right, with `AuthStep`, `FormError` and `SubmitButton` for each step. When only part of a page is dark (the property detail's title band, the 404), call `useDarkUnderNav(ref)` from `components/nav-theme.ts` on that section instead: the navbar goes dark exactly while the section is under it.
 
 ### Glass
 

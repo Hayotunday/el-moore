@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import SectionLabel from "@/components/ui/section-label";
@@ -15,7 +15,6 @@ import { listPublishedPosts } from "@/lib/api/blog";
 import { formatDate } from "@/lib/utils";
 import type { BlogPost } from "@/lib/api/types";
 import Photo from "@/components/ui/photo";
-import { useDarkUnderNav } from "@/components/nav-theme";
 
 const MASTERCLASS = [
   {
@@ -53,10 +52,6 @@ export default function Blog() {
   }, [attempt]);
 
   const [featured, ...rest] = posts;
-  // The forest band at the foot of the page: the navbar turns forest while
-  // it overlaps it, so the bar stays legible on both surfaces.
-  const bandRef = useRef<HTMLDivElement>(null);
-  useDarkUnderNav(bandRef);
 
   return (
     <div>
@@ -235,11 +230,12 @@ export default function Blog() {
         </>
       )}
 
-      {/* The touch of green: masterclass and newsletter share one forest band. */}
-      <div ref={bandRef} className="theme-dark bg-forest-900 text-foreground">
-        {/* Legal masterclass */}
-        <section>
-          <div className="container grid gap-12 py-28 md:py-36 lg:grid-cols-12 lg:gap-8">
+      <div>
+        {/* Legal masterclass: on paper, set off by a hairline like the newsroom. */}
+        <section className="container pb-28 md:pb-36">
+          {/* The empty and error states already close on a hairline. */}
+          {(loading || featured) && <DrawLine className="mb-20" />}
+          <div className="grid gap-12 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-5">
               <SectionLabel className="mb-8">Legal Masterclass</SectionLabel>
               <RevealText
@@ -259,7 +255,7 @@ export default function Blog() {
                   key={m.title}
                   className="grid grid-cols-[3.5rem_1fr] border-t border-hairline py-8 last:border-b"
                 >
-                  <span className="label pt-1 text-gold">
+                  <span className="label pt-1 text-gold-ink">
                     ({String(i + 1).padStart(2, "0")})
                   </span>
                   <FadeUp delay={i * 0.08}>
@@ -277,7 +273,7 @@ export default function Blog() {
           </div>
         </section>
 
-        <Newsletter />
+        <Newsletter tone="light" />
       </div>
     </div>
   );

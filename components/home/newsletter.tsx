@@ -8,7 +8,15 @@ import RevealText from "@/components/motion/reveal-text";
 import FadeUp from "@/components/motion/fade-up";
 import DrawLine from "@/components/motion/draw-line";
 
-export default function Newsletter() {
+/**
+ * `tone` follows the surface it sits on: gold Subscribe on dark pages (the
+ * home page), brand forest on paper pages (the Blog), like Listings' buttons.
+ */
+export default function Newsletter({
+  tone = "dark",
+}: {
+  tone?: "dark" | "light";
+}) {
   const [email, setEmail] = useState("");
   const [subscribing, setSubscribing] = useState(false);
 
@@ -43,7 +51,10 @@ export default function Newsletter() {
             Architectural and financial analysis of the Lagos and Abuja markets,
             straight to your inbox.
           </p>
-          <form onSubmit={handleSubscribe} className="flex items-end gap-4 max-sm:flex-col max-sm:items-stretch">
+          <form
+            onSubmit={handleSubscribe}
+            className="flex items-end gap-4 max-sm:flex-col max-sm:items-stretch"
+          >
             <label className="flex-1">
               <span className="sr-only">Email address</span>
               <input
@@ -56,7 +67,11 @@ export default function Newsletter() {
                 className="w-full border-b border-hairline bg-transparent py-3 text-[1.05rem] text-foreground transition-colors placeholder:text-text-3 focus:border-foreground focus:outline-none"
               />
             </label>
-            <button type="submit" disabled={subscribing} className="pill pill-gold">
+            <button
+              type="submit"
+              disabled={subscribing}
+              className={`pill ${tone === "light" ? "pill-forest" : "pill-gold"}`}
+            >
               <span>{subscribing ? "Subscribing…" : "Subscribe"}</span>
             </button>
           </form>
