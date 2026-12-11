@@ -79,7 +79,7 @@ export default function Footer() {
           also clear of the home-indicator inset). */}
       <div
         aria-hidden
-        className="pointer-events-none select-none px-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:px-4 md:pb-12 lg:pb-16"
+        className="pointer-events-none select-none px-2 pb-[max(2rem,calc(env(safe-area-inset-bottom)+1rem))] sm:px-4 md:pb-[1.6rem] lg:pb-[2.25rem]"
       >
         <RevealText
           as="div"
