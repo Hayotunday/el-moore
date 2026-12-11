@@ -6,7 +6,7 @@ import About from "@/components/home/about";
 import Stats from "@/components/home/stats";
 import Showroom from "@/components/home/showroom";
 import Pillars from "@/components/home/pillars";
-import Process from "@/components/home/process";
+// import Process from "@/components/home/process"; // hidden for now, see below
 import Faq from "@/components/home/faq";
 import Newsletter from "@/components/home/newsletter";
 import { listPublicProperties, getPrimaryImages } from "@/lib/api/properties";
@@ -65,7 +65,9 @@ export default function Lobby() {
         loading={loading}
       />
       <Pillars />
+      {/* Hidden for now: "How you own with El-Moore". Uncomment to bring it back.
       <Process />
+      */}
       <Faq />
       <Newsletter />
     </div>
