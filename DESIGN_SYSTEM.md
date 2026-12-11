@@ -139,7 +139,7 @@ Standards (both classes):
 - **Hero card:** full-bleed photograph inset by 12px with a 20px radius, and the giant wordmark anchored bottom-left.
 - **Staggered columns:** headline low-left, portrait centre, copy high-right.
 - **Scattered numerals:** stats placed freely across an open grid, with no boxes or icons.
-- **Showroom carousel:** title set over a staggered row of photographs, with `(1)(2)(3)` selectors.
+- **Showroom carousel:** a staggered row of photographs with `(1)(2)(3)` selectors. The listing title sits on the canvas above the photos, never on them: uploaded photos are unpredictable (often bright renders) and titles run long. Headline size, sentence case, up to 3 lines on phones and 2 on wider screens, in a reserved height so the stage never jumps.
 - **Arch-top panels:** `.arch-top` (a scalloped mask) on `glass-panel`, laid over a dimmed photograph.
 
 ---

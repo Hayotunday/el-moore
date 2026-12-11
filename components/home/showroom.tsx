@@ -147,13 +147,21 @@ export default function Showroom({ properties, images, loading }: ShowroomProps)
               if (e.key === "ArrowLeft") go(index - 1);
             }}
           >
-            {/* Title, set over the photographs */}
-            <div className="pointer-events-none absolute inset-x-0 top-[6%] z-20 grid px-4 text-center">
+            {/* Title, on the dark canvas above the photographs. Listing photos
+                are uploaded (often bright renders) and titles run long, so the
+                title never sits on the image: legible for every listing. Up to
+                three lines on phones and two on wider screens, with that height
+                reserved so the stage below doesn't jump between short and long
+                titles; the title rests on the bottom of it, a fixed distance
+                above the photo. */}
+            <div className="pointer-events-none grid px-4 pb-8 text-center text-[min(clamp(calc(1rem_+_10px),2.6vw,2.5rem),var(--cap,100vw))] md:pb-10">
+              <div aria-hidden className="invisible min-h-[3.3em] [grid-area:1/1] md:min-h-[2.2em]" />
               <AnimatePresence initial={false}>
                 <motion.h3
                   key={current.id}
                   aria-live="polite"
-                  className="display mx-auto max-w-[15ch] overflow-hidden text-[min(clamp(calc(1rem_+_20px),5vw,4.75rem),var(--cap,100vw))] text-ivory drop-shadow-[0_2px_24px_rgba(12,26,22,0.35)] [grid-area:1/1]"
+                  title={current.title}
+                  className="headline mx-auto line-clamp-3 max-w-[28ch] self-end md:line-clamp-2 text-[length:inherit] leading-[1.1] text-ivory normal-case [grid-area:1/1]"
                   initial={{ transform: `translateY(${reduce ? 0 : 60}%)`, opacity: 0 }}
                   animate={{ transform: "translateY(0%)", opacity: 1, transition: { duration: 0.8, ease: EASE_EDITORIAL, delay: 0.1 } }}
                   exit={{ transform: `translateY(${reduce ? 0 : -40}%)`, opacity: 0, transition: { duration: 0.35, ease: "easeIn" } }}
@@ -169,7 +177,7 @@ export default function Showroom({ properties, images, loading }: ShowroomProps)
               dragMomentum={false}
               onDragEnd={onDragEnd}
               style={{ x: trackX, touchAction: "pan-y" }}
-              className={cn("relative flex justify-center pt-16 md:pt-20", n > 1 && "cursor-grab active:cursor-grabbing")}
+              className={cn("relative flex justify-center", n > 1 && "cursor-grab active:cursor-grabbing")}
             >
               {/* Invisible centre frame — sets the stage height and slot unit */}
               <div ref={frameRef} className="invisible aspect-5/6 w-[68%] md:aspect-square md:w-[min(34%,56vh)]" aria-hidden />
