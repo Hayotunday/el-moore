@@ -47,8 +47,8 @@ export default function Pillars() {
       {/* (a) Split statement */}
       <div className="grid lg:min-h-[85vh] lg:grid-cols-2">
         <RevealImage
-          src={photos.poolVilla.src}
-          alt={photos.poolVilla.alt}
+          src={photos.residenceMarble.src}
+          alt={photos.residenceMarble.alt}
           sizes="(min-width: 1024px) 50vw, 100vw"
           direction="right"
           className="aspect-4/3 lg:aspect-auto"
@@ -75,7 +75,7 @@ export default function Pillars() {
 
       {/* (b) Pillar panels over a dimmed interior */}
       <div className="relative overflow-hidden py-20 md:py-28">
-        <Photo src={photos.villaDusk.src} alt="" aria-hidden fill sizes="100vw" className="object-cover" />
+        <Photo src={photos.residenceDriveway.src} alt="" aria-hidden fill sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-forest-950/70" />
 
         <div className="container relative">

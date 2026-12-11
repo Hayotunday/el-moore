@@ -65,8 +65,8 @@ export default function AboutUs() {
 
       <Parallax speed={40} className="overflow-hidden">
         <RevealImage
-          src={photos.villaDusk.src}
-          alt={photos.villaDusk.alt}
+          src={photos.residenceDriveway.src}
+          alt={photos.residenceDriveway.alt}
           quality={82}
           trigger="mount"
           delay={0.2}
@@ -167,7 +167,7 @@ export default function AboutUs() {
 
       {/* ── Closing ── */}
       <section className="relative isolate overflow-hidden">
-        <Photo src={photos.featured.src} alt="" fill sizes="100vw" className="photo-grade -z-10 object-cover" />
+        <Photo src={photos.residenceMarble.src} alt="" fill sizes="100vw" className="photo-grade -z-10 object-cover" />
         <div className="absolute inset-0 -z-10 bg-forest-950/75" />
         <div className="container flex flex-col items-center py-32 text-center md:py-44">
           <SectionLabel className="mb-8">Private Concierge</SectionLabel>

@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);
 
   return (
-    <AuthShell image={photos.townhouses} panel={["We'll get you", <em key="b">back in</em>]}>
+    <AuthShell image={photos.residenceDriveway} panel={["We'll get you", <em key="b">back in</em>]}>
       {!submitted ? (
         <AuthStep
           stepKey="form"

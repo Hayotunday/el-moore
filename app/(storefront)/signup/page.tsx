@@ -106,7 +106,7 @@ export default function SignUpPage() {
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <AuthShell image={photos.poolVilla} panel={["Own with", <em key="c">certainty</em>]}>
+    <AuthShell image={photos.residenceMarble} panel={["Own with", <em key="c">certainty</em>]}>
       {step === "form" && (
         <AuthStep
           stepKey="form"

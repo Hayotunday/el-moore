@@ -69,7 +69,7 @@ writeFileSync("public/icon-maskable-512.png", await icon(512, { fill: 0.5 }));
 
 // Social share card (WhatsApp, X, LinkedIn...): hero photo, a dark floor, logo.
 const OG = { width: 1200, height: 630 };
-const photo = await sharp("public/assets/villa-twilight.jpg")
+const photo = await sharp("public/assets/residence-marble.jpg")
   .resize(OG.width, OG.height, { fit: "cover", position: "centre" })
   .toBuffer();
 const shade = Buffer.from(

@@ -76,16 +76,16 @@ export default function Process() {
       {/* Large frame with a smaller one overlapping its left edge */}
       <div className="relative min-h-[28rem] lg:col-span-6 lg:col-start-7 lg:min-h-[44rem]">
         <RevealImage
-          src={photos.townhouses.src}
-          alt={photos.townhouses.alt}
+          src={photos.residenceDriveway.src}
+          alt={photos.residenceDriveway.alt}
           sizes="(min-width: 1024px) 40vw, 82vw"
           direction="left"
           className="absolute inset-y-0 right-0 w-[82%]"
         />
         <Parallax speed={80} className="absolute bottom-[12%] left-0 z-10 w-[46%]">
           <RevealImage
-            src={photos.livingRoom.src}
-            alt={photos.livingRoom.alt}
+            src={photos.residenceMarble.src}
+            alt={photos.residenceMarble.alt}
             sizes="(min-width: 1024px) 23vw, 46vw"
             direction="up"
             delay={0.3}

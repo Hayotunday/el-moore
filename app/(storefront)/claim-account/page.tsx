@@ -103,7 +103,7 @@ function ClaimAccountContent() {
   };
 
   return (
-    <AuthShell image={photos.featured} panel={["Your estate,", <em key="k">your keys</em>]}>
+    <AuthShell image={photos.residenceMarble} panel={["Your estate,", <em key="k">your keys</em>]}>
       {step === "checking" && (
         <div role="status" className="flex items-center gap-4 text-text-2">
           <span className="h-5 w-5 animate-spin rounded-full border border-hairline border-t-ivory" aria-hidden />

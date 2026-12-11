@@ -14,7 +14,7 @@ import { photos, type BrandPhoto } from "@/lib/photos";
  * the form on forest on the right. One quiet column — no cards.
  */
 export function AuthShell({
-  image = photos.livingRoom,
+  image = photos.residenceDriveway,
   panel,
   children,
 }: {
