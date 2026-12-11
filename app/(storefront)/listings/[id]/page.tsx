@@ -169,7 +169,10 @@ export default function PropertyPage() {
                 as="h1"
                 trigger="mount"
                 lines={[property.title]}
-                className="display mt-6 text-[min(clamp(calc(1rem_+_24px),5.5vw,5rem),var(--cap,100vw))]"
+                // Listing titles are long and descriptive ("450 SQM 3 Bedroom
+                // Fully Detached Bungalow with Attached BQ"): sentence case at a
+                // reading size, shown in full, rather than display capitals.
+                className="display mt-6 max-w-[30ch] text-[min(clamp(calc(1rem_+_14px),3.4vw,3.25rem),var(--cap,100vw))] leading-[1.08] normal-case"
               />
             </div>
             <FadeUp trigger="mount" delay={0.3} className="lg:col-span-4 lg:justify-self-end lg:text-right">
