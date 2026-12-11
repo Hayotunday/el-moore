@@ -5,6 +5,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import {
   BASE_OPEN_GRAPH,
+  IS_INDEXABLE_DEPLOYMENT,
   SHARE_IMAGE,
   SITE_DESCRIPTION,
   SITE_URL,
@@ -76,6 +77,10 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   formatDetection: { telephone: false },
+  // Preview deployments stay out of search results.
+  ...(IS_INDEXABLE_DEPLOYMENT
+    ? {}
+    : { robots: { index: false, follow: false } }),
   // Android Chrome: follow the OS font-size setting (as iOS Dynamic Type does
   // via globals.css) instead of scaling the whole page.
   other: { "text-scale": "scale" },

@@ -1,9 +1,29 @@
 // Public site settings shared by metadata, the sitemap and robots.txt.
-// Set NEXT_PUBLIC_SITE_URL to the production domain (e.g. https://el-moore.com)
-// so share cards, canonical links and the sitemap point at the real site.
+//
+// Site URL, first match wins:
+//   1. NEXT_PUBLIC_SITE_URL: set it to the real domain (e.g. https://el-moore.com)
+//   2. On Vercel: the project's production domain, which Vercel provides
+//   3. Local development: http://localhost:3000
+const vercelProductionHost =
+  process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+  process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
+
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (vercelProductionHost
+    ? `https://${vercelProductionHost}`
+    : "http://localhost:3000")
 ).replace(/\/$/, "");
+
+/**
+ * False on Vercel preview deployments (every branch and pull request gets
+ * one). Those must stay out of search engines, so robots.txt and the
+ * robots meta tag block indexing there. True in production and locally.
+ */
+export const IS_INDEXABLE_DEPLOYMENT =
+  (process.env.VERCEL_ENV ||
+    process.env.NEXT_PUBLIC_VERCEL_ENV ||
+    "production") === "production";
 
 export const SITE_DESCRIPTION =
   "A registered brokerage for verified land and property investment across Nigeria. Every title is checked and documented before it is listed.";
