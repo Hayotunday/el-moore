@@ -15,6 +15,7 @@ import { ArrowDown } from "lucide-react";
 import RevealText from "@/components/motion/reveal-text";
 import FadeUp from "@/components/motion/fade-up";
 import { EASE_EDITORIAL } from "@/components/motion/ease";
+import { splashRemaining } from "@/components/splash-screen";
 import { cn } from "@/lib/utils";
 import Photo from "@/components/ui/photo";
 import { photos, type BrandPhoto } from "@/lib/photos";
@@ -101,9 +102,9 @@ export default function Hero() {
   const [introDelay, setIntroDelay] = useState<number | null>(null);
   const progress = useMotionValue(0);
 
-  // Start the intro on the first frame after hydration.
+  // Start the intro exactly as the splash lifts (0 on client navigation).
   useEffect(() => {
-    const id = requestAnimationFrame(() => setIntroDelay(0));
+    const id = requestAnimationFrame(() => setIntroDelay(splashRemaining()));
     return () => cancelAnimationFrame(id);
   }, []);
 
